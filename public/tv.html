@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Videokê de Boteco — Palco TV</title>
+  <meta name="description" content="Videokê raiz de bar para PC com vídeos do YouTube, QR Code para celular no Wi-Fi e nota real de 0 a 100." />
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body class="tv-body">
+  <div class="tv-app" id="tv-app">
+    <header class="tv-topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <h1 class="brand-title">Videokê de Boteco</h1>
+        <span class="brand-sub">Palco Principal • Nota 0 a 100</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-mic-modal" class="btn btn-ghost" type="button">
+          <span class="status-dot" id="mic-status-dot"></span>
+          <span id="mic-status-text">Conectar Microfone</span>
+        </button>
+        <button id="btn-sfx-toggle" class="btn btn-ghost btn-icon" type="button" title="Ativar/Silenciar efeitos sonoros">
+          <svg id="icon-sfx-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sfx-off" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button id="btn-cinema" class="btn btn-ghost" type="button" title="Modo Cinema (tecla F)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+          <span>Cinema</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="tv-main">
+      <section class="stage-col">
+        <div class="stage-viewport">
+          <div id="yt-player-wrap" class="hidden">
+            <div id="yt-player"></div>
+          </div>
+
+          <div id="player-error" class="player-error hidden">
+            <h3>Ops! Esse vídeo bloqueou exibição incorporada</h3>
+            <p id="player-error-msg">Alguns canais do YouTube impedem tocar fora do site. Podemos buscar outra versão karaokê dessa música em 1 clique.</p>
+            <div class="player-error-actions">
+              <button id="btn-try-alt" class="btn btn-gold" type="button">Tentar outra versão karaokê</button>
+              <button id="btn-err-skip" class="btn btn-ghost" type="button">Pular música</button>
+            </div>
+          </div>
+
+          <div id="stage-idle" class="stage-idle">
+            <div class="idle-grid">
+              <div class="idle-hero">
+                <h2>Solta o gogó que o placar é sincero.</h2>
+                <p>Pesquise qualquer karaokê no YouTube, digite um código clássico de 4 dígitos ou deixe a galera pedir pelo celular usando o QR Code.</p>
+
+                <form id="idle-search-form" class="search-bar">
+                  <input id="idle-search-input" class="input" type="text" placeholder="Ex.: Evidências, 0101 ou link do YouTube..." autocomplete="off" />
+                  <button class="btn btn-gold" type="submit">Buscar</button>
+                </form>
+
+                <div class="idle-quick-row">
+                  <span class="field-label" style="margin:0;">Clássicos rápidos:</span>
+                  <button class="code-chip" type="button" data-code="0101"><strong>0101</strong> Evidências</button>
+                  <button class="code-chip" type="button" data-code="0102"><strong>0102</strong> Boate Azul</button>
+                  <button class="code-chip" type="button" data-code="0103"><strong>0103</strong> Garçom</button>
+                  <button class="code-chip" type="button" data-code="0104"><strong>0104</strong> Cheia de Manias</button>
+                </div>
+
+                <div id="idle-search-results" class="idle-results hidden"></div>
+
+                <div class="idle-cta-row">
+                  <button id="btn-idle-mic" class="btn btn-emerald" type="button">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                      <line x1="12" x2="12" y1="19" y2="22"/>
+                    </svg>
+                    Conectar Microfone
+                  </button>
+                  <button id="btn-idle-demo-score" class="btn btn-ghost" type="button">Testar Tela de Nota</button>
+                </div>
+              </div>
+
+              <div class="qr-panel">
+                <h3>Pedir pelo Celular</h3>
+                <p>Aponte a câmera no mesmo Wi-Fi da casa.</p>
+                <div class="qr-box" id="idle-qr-box" title="Clique para ampliar QR Code"></div>
+                <div class="qr-url" id="idle-qr-url">Carregando endereço...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="stage-hud">
+          <div class="hud-song">
+            <div class="hud-singer" id="hud-singer">Palco livre</div>
+            <div class="hud-title" id="hud-title">Escolha uma música ou peça pelo QR Code</div>
+          </div>
+
+          <div class="hud-meter" title="Medidor de voz em tempo real (sem retorno na caixa)">
+            <div class="vu-wrap">
+              <div class="vu-track">
+                <div class="vu-fill" id="vu-fill"></div>
+              </div>
+              <div class="vu-label">
+                <span id="vu-state">MIC OFF</span>
+                <span id="vu-frames">0% voz</span>
+              </div>
+            </div>
+            <div class="note-readout">
+              <div class="note-name" id="note-name">--</div>
+              <div class="note-cents" id="note-cents">cents</div>
+            </div>
+          </div>
+
+          <div class="hud-controls">
+            <button id="btn-finish-score" class="btn btn-gold" type="button" disabled title="Encerrar música e mostrar nota (tecla E)">
+              Encerrar e Dar Nota
+            </button>
+            <button id="btn-replay" class="btn btn-ghost btn-sm" type="button" disabled title="Repetir música">
+              Repetir
+            </button>
+            <button id="btn-skip" class="btn btn-ghost btn-sm" type="button" disabled title="Pular para próxima (tecla N)">
+              Pular
+            </button>
+            <button id="btn-exit-cinema" class="btn btn-ghost btn-sm hidden" type="button">
+              Sair Cinema
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <aside class="tv-rail" aria-label="Fila, busca e ranking">
+        <div class="rail-tabs" role="tablist">
+          <button class="rail-tab active" type="button" data-tab="queue" role="tab">
+            Fila <span class="rail-count" id="tab-queue-count">0</span>
+          </button>
+          <button class="rail-tab" type="button" data-tab="search" role="tab">
+            Buscar
+          </button>
+          <button class="rail-tab" type="button" data-tab="ranking" role="tab">
+            Ranking
+          </button>
+        </div>
+
+        <div class="rail-body">
+          <div class="rail-pane active" id="pane-queue">
+            <div id="queue-list"></div>
+          </div>
+
+          <div class="rail-pane" id="pane-search">
+            <form id="rail-search-form" class="search-bar">
+              <input id="rail-search-input" class="input" type="text" placeholder="Música, 0101 ou URL..." autocomplete="off" />
+              <button class="btn btn-gold btn-sm" type="submit">Ir</button>
+            </form>
+            <div class="section-header">
+              <label class="checkbox-row">
+                <input id="rail-karaoke-toggle" type="checkbox" checked />
+                Buscar versões karaokê
+              </label>
+              <input id="rail-singer-input" class="input" style="width:130px;padding:5px 8px;font-size:12px;" type="text" placeholder="Seu nome" />
+            </div>
+            <div id="rail-search-results"></div>
+
+            <div class="section-header" style="margin-top:6px;">
+              <h4>Códigos Clássicos</h4>
+            </div>
+            <div id="rail-classics-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+
+          <div class="rail-pane" id="pane-ranking">
+            <div class="section-header">
+              <h4>Hall da Fama da Noite</h4>
+              <button id="btn-clear-history" class="btn btn-ghost btn-sm" type="button">Nova Noite</button>
+            </div>
+            <div id="ranking-list"></div>
+          </div>
+        </div>
+
+        <div class="rail-qr-footer">
+          <div class="qr-box compact" id="rail-qr-box" title="Clique para ampliar"></div>
+          <div class="rail-qr-text">
+            <strong>Peça pelo celular</strong>
+            <span>Escaneie no Wi-Fi</span>
+            <code id="rail-qr-url">...</code>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Microphone Setup Modal -->
+  <div id="mic-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mic-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="mic-modal-title">Configurar Microfone</h3>
+        <button id="btn-close-mic-modal" class="btn btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div>
+        <label class="field-label" for="mic-device-select">Dispositivo de entrada</label>
+        <select id="mic-device-select" class="input">
+          <option value="">Padrão do sistema</option>
+        </select>
+      </div>
+
+      <div>
+        <span class="field-label">Modo de captação</span>
+        <div class="mode-toggle">
+          <button id="mode-direct" class="mode-option active" type="button" data-mode="direct">
+            <strong>Cabo Y / Direto</strong>
+            <span>Receptor A'GOLD na entrada Line-In / Mic (zero processamento)</span>
+          </button>
+          <button id="mode-ambient" class="mode-option" type="button" data-mode="ambient">
+            <strong>Ambiente / Caixa</strong>
+            <span>Mic do PC ouvindo a JBL (com cancelamento de eco)</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-header">
+          <label class="field-label" for="mic-sensitivity" style="margin:0;">Sensibilidade da voz</label>
+          <span id="mic-sens-value" style="font-family:var(--font-mono);font-size:12px;color:var(--gold-bright);">1.0x</span>
+        </div>
+        <input id="mic-sensitivity" class="slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+      </div>
+
+      <div class="hud-meter" style="width:100%;flex:none;">
+        <div class="vu-wrap">
+          <div class="vu-track"><div class="vu-fill" id="modal-vu-fill"></div></div>
+          <div class="vu-label">
+            <span id="modal-vu-state">Aguardando microfone...</span>
+            <span id="modal-noise-floor">Piso: 0.008</span>
+          </div>
+        </div>
+        <div class="note-readout">
+          <div class="note-name" id="modal-note-name">--</div>
+          <div class="note-cents" id="modal-note-cents">--</div>
+        </div>
+      </div>
+
+      <div id="cal-wrap" class="hidden">
+        <div class="field-label" style="color:var(--gold-bright);">Fique em silêncio por 2,5 segundos... calibrando ruído ambiente</div>
+        <div class="cal-progress"><div class="cal-progress-bar" id="cal-progress-bar"></div></div>
+      </div>
+
+      <div class="help-note">
+        <strong>Setup JBL PartyBox Encore Essential 2 + A'GOLD:</strong> o sinal da voz é analisado em silêncio — o PC <strong>não joga retorno nas caixas</strong>, mantendo zero atraso na JBL. Na entrada rosa (Mic), deixe o volume do Windows em ~35% para evitar estourar.
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-connect-mic" class="btn btn-emerald" type="button">Conectar Microfone</button>
+          <button id="btn-calibrate-mic" class="btn btn-ghost" type="button" disabled>Calibrar Silêncio (2,5s)</button>
+        </div>
+        <button id="btn-test-score-modal" class="btn btn-gold" type="button">Testar Nota</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen QR Modal -->
+  <div id="qr-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card" style="max-width:400px;text-align:center;">
+      <div class="modal-head">
+        <h3 id="qr-modal-title">Pedir Música pelo Celular</h3>
+        <button id="btn-close-qr-modal" class="btn btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="qr-fullscreen-box" id="modal-qr-box"></div>
+      <p style="margin:0;color:var(--text-muted);font-size:13px;">Conecte o celular no mesmo Wi-Fi e aponte a câmera.</p>
+      <div class="qr-url" id="modal-qr-url">...</div>
+    </div>
+  </div>
+
+  <!-- Score Reveal Overlay -->
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="score-overlay" class="score-overlay hidden" role="dialog" aria-modal="true">
+    <div class="score-card">
+      <div>
+        <div class="score-singer" id="sc-singer">Cantor</div>
+        <p class="score-song-title" id="sc-song">Música</p>
+      </div>
+
+      <div class="score-number-wrap">
+        <div class="score-number" id="sc-number">--</div>
+        <div class="score-tier-label" id="sc-label">Calculando...</div>
+        <div class="score-phrase" id="sc-phrase">Segura a emoção!</div>
+      </div>
+
+      <div class="score-details-grid">
+        <div class="breakdown-list">
+          <div class="breakdown-row">
+            <div class="breakdown-head"><span>Presença Vocal</span><strong id="bd-presence-val">0 / 30</strong></div>
+            <div class="breakdown-track"><div class="breakdown-fill" id="bd-presence-bar"></div></div>
+          </div>
+          <div class="breakdown-row">
+            <div class="breakdown-head"><span>Afinação</span><strong id="bd-tuning-val">0 / 35</strong></div>
+            <div class="breakdown-track"><div class="breakdown-fill emerald" id="bd-tuning-bar"></div></div>
+          </div>
+          <div class="breakdown-row">
+            <div class="breakdown-head"><span>Estabilidade &amp; Melodia</span><strong id="bd-melody-val">0 / 25</strong></div>
+            <div class="breakdown-track"><div class="breakdown-fill" id="bd-melody-bar"></div></div>
+          </div>
+          <div class="breakdown-row">
+            <div class="breakdown-head"><span>Fraseado &amp; Dinâmica</span><strong id="bd-phrasing-val">0 / 10</strong></div>
+            <div class="breakdown-track"><div class="breakdown-fill emerald" id="bd-phrasing-bar"></div></div>
+          </div>
+        </div>
+
+        <div class="score-hall">
+          <h4>Top 5 da Noite</h4>
+          <div class="score-hall-list" id="sc-hall-list"></div>
+        </div>
+      </div>
+
+      <div class="score-actions">
+        <button id="btn-sc-next" class="btn btn-gold" type="button">Próximo Cantor</button>
+        <button id="btn-sc-replay" class="btn btn-ghost" type="button">Cantar de Novo</button>
+        <button id="btn-sc-pause" class="btn btn-ghost" type="button">Pausar contagem</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/public/vendor/qrcode.js"></script>
+  <script src="/public/audio-scorer.js"></script>
+  <script src="/public/sfx.js"></script>
+  <script src="/public/tv.js"></script>
+</body>
+</html>

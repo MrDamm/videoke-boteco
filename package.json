@@ -1,0 +1,14 @@
+{
+  "name": "videoke-boteco",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Videokê de boteco para PC: busca karaokê no YouTube, QR Code para celular no Wi-Fi e nota real de 0 a 100 via microfone.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/scorer.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

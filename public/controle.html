@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Controle — Videokê de Boteco</title>
+  <meta name="description" content="Controle pelo celular para pedir músicas no Videokê de Boteco via Wi-Fi." />
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body class="mobile-body">
+  <header class="mobile-header">
+    <div class="mobile-top-row">
+      <div class="mobile-brand">Videokê de Boteco</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);">
+        <span class="status-dot" id="mob-conn-dot"></span>
+        <span id="mob-conn-text">Conectando...</span>
+      </div>
+    </div>
+    <div class="singer-input-row">
+      <label for="mob-singer-name">Seu nome:</label>
+      <input id="mob-singer-name" class="input" type="text" maxlength="40" placeholder="Ex.: João da Mesa 4" />
+    </div>
+  </header>
+
+  <section class="now-playing-strip" id="mob-now-playing">
+    <div class="np-info">
+      <div class="np-kicker" id="mob-np-singer">Palco livre</div>
+      <div class="np-title" id="mob-np-title">Peça a primeira música da noite!</div>
+    </div>
+    <div class="np-actions hidden" id="mob-np-actions">
+      <button id="mob-btn-finish" class="btn btn-gold btn-sm" type="button">Encerrar e Dar Nota</button>
+      <button id="mob-btn-skip" class="btn btn-ghost btn-sm" type="button">Pular</button>
+    </div>
+  </section>
+
+  <div class="live-score-banner hidden" id="mob-score-banner">
+    <div>
+      <div style="font-size:11px;color:var(--gold-bright);font-weight:700;text-transform:uppercase;">Nota saiu agora!</div>
+      <div id="mob-score-banner-text" style="font-size:13px;color:var(--text);">...</div>
+    </div>
+    <strong id="mob-score-banner-val">0</strong>
+  </div>
+
+  <main class="mobile-main">
+    <!-- Tab: Pedir -->
+    <section class="mobile-pane active" id="mpane-search">
+      <div class="mobile-search-sticky">
+        <form id="mob-search-form" class="search-bar">
+          <input id="mob-search-input" class="input" type="text" placeholder="Música, artista, 0101 ou link..." autocomplete="off" />
+          <button class="btn btn-gold" type="submit">Buscar</button>
+        </form>
+        <label class="checkbox-row">
+          <input id="mob-karaoke-toggle" type="checkbox" checked />
+          Buscar automaticamente versões karaokê
+        </label>
+      </div>
+      <div id="mob-search-results" class="mobile-list">
+        <div class="empty-state">Digite o nome de uma música, cole um link do YouTube ou mande um código de 4 dígitos (ex.: <strong>0101</strong>).</div>
+      </div>
+    </section>
+
+    <!-- Tab: Clássicos -->
+    <section class="mobile-pane" id="mpane-classics">
+      <div id="mob-classics-list" class="classic-grid"></div>
+
+      <form id="mob-add-classic-form" class="classic-form">
+        <h4>Cadastrar novo código de 4 dígitos</h4>
+        <div class="classic-form-grid">
+          <input id="cc-code" class="input" type="text" maxlength="4" inputmode="numeric" placeholder="0201" required />
+          <input id="cc-title" class="input" type="text" maxlength="100" placeholder="Nome da música" required />
+        </div>
+        <input id="cc-artist" class="input" type="text" maxlength="80" placeholder="Artista" />
+        <input id="cc-url" class="input" type="text" placeholder="Link ou ID do YouTube" required />
+        <button class="btn btn-emerald" type="submit" style="min-height:44px;">Salvar Código</button>
+      </form>
+    </section>
+
+    <!-- Tab: Fila -->
+    <section class="mobile-pane" id="mpane-queue">
+      <div id="mob-queue-list" class="mobile-list"></div>
+    </section>
+
+    <!-- Tab: Ranking -->
+    <section class="mobile-pane" id="mpane-ranking">
+      <div class="section-header">
+        <h4>Hall da Fama da Noite</h4>
+      </div>
+      <div id="mob-ranking-list" class="mobile-list"></div>
+    </section>
+  </main>
+
+  <nav class="mobile-nav" aria-label="Navegação">
+    <button class="mobile-nav-btn active" type="button" data-mtab="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <span>Pedir</span>
+    </button>
+    <button class="mobile-nav-btn" type="button" data-mtab="classics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>
+      </svg>
+      <span>Clássicos</span>
+    </button>
+    <button class="mobile-nav-btn" type="button" data-mtab="queue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18M3 12h14M3 18h10"/>
+      </svg>
+      <span>Fila (<span id="mob-queue-count">0</span>)</span>
+    </button>
+    <button class="mobile-nav-btn" type="button" data-mtab="ranking">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+      </svg>
+      <span>Ranking</span>
+    </button>
+  </nav>
+
+  <div class="toast-container" id="mob-toast-container"></div>
+
+  <script src="/public/controle.js"></script>
+</body>
+</html>
