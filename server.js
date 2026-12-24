@@ -486,7 +486,7 @@ const server = http.createServer(async (req, res) => {
   try {
     // Pages & Favicon
     if (method === 'GET' && pathname === '/favicon.ico') {
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#E59A28"/><path d="M16 7a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 16 7Z" fill="#14110F"/><path d="M10.5 16.5a5.5 5.5 0 0 0 11 0M16 22v3" stroke="#14110F" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#FF3B6B"/><path d="M16 7a3.5 3.5 0 0 0-3.5 3.5v6a3.5 3.5 0 0 0 7 0v-6A3.5 3.5 0 0 0 16 7Z" fill="#FFFFFF"/><path d="M10.5 16.5a5.5 5.5 0 0 0 11 0M16 22v3" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>';
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' });
       res.end(svg);
       return;

@@ -325,6 +325,14 @@
   }
 
   async function init() {
+    try {
+      var savedTheme = localStorage.getItem('camaki_theme');
+      if (savedTheme && savedTheme !== 'noite') {
+        document.documentElement.dataset.theme = savedTheme;
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+    } catch (_) {}
     bindEvents();
     try {
       appState = await api('/api/state');

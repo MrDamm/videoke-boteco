@@ -395,8 +395,8 @@
     canvas.height = window.innerHeight;
 
     var colors = isLegend
-      ? ['#FFD15C', '#E59A28', '#F7F1E5', '#2FA866', '#D94B38']
-      : ['#F2B441', '#2FA866', '#F7F1E5', '#E07D3A'];
+      ? ['#FFD447', '#FF3B6B', '#00D4FF', '#00DC82', '#FFFFFF']
+      : ['#FFD447', '#00D4FF', '#00DC82', '#FF5C85'];
 
     var count = isLegend ? 130 : 75;
     var pieces = [];
@@ -975,7 +975,45 @@
     };
   }
 
+  // Theme Switcher
+  var THEMES = [
+    { id: 'noite', label: 'Noite' },
+    { id: 'tropical', label: 'Tropical' },
+    { id: 'show', label: 'Show' }
+  ];
+  var currentThemeIdx = 0;
+
+  function applyTheme(themeId, persist) {
+    var idx = THEMES.findIndex(function (t) { return t.id === themeId; });
+    if (idx === -1) idx = 0;
+    currentThemeIdx = idx;
+    var t = THEMES[idx];
+    if (t.id === 'noite') {
+      delete document.documentElement.dataset.theme;
+    } else {
+      document.documentElement.dataset.theme = t.id;
+    }
+    var lbl = $('theme-label');
+    if (lbl) lbl.textContent = 'Tema: ' + t.label;
+    if (persist) {
+      try { localStorage.setItem('camaki_theme', t.id); } catch (_) {}
+    }
+  }
+
   async function init() {
+    try {
+      applyTheme(localStorage.getItem('camaki_theme') || 'noite', false);
+    } catch (_) {
+      applyTheme('noite', false);
+    }
+    var themeBtn = $('btn-theme');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var next = THEMES[(currentThemeIdx + 1) % THEMES.length];
+        applyTheme(next.id, true);
+        showToast('Tema: ' + next.label);
+      });
+    }
     bindEvents();
     try {
       serverInfo = await api('/api/info');
