@@ -131,7 +131,7 @@
       'Isso foi show de verdade, bis imediato!'
     ],
     lenda: [
-      'LENDA DO BOTECO! Chama o empresário agora!',
+      'LENDA DO CAMAKI! Chama o empresário agora!',
       'Impecável! Até o garçom parou de servir pra ouvir!',
       'Nota absurda! Dono do microfone da noite!',
       'Perfeição pura — merece troféu e rodada grátis!',
@@ -157,7 +157,7 @@
       label = 'Show de Boteco';
     } else {
       tier = 'lenda';
-      label = 'Lenda do Videokê';
+      label = 'Lenda do Camaki';
     }
     var list = TIER_PHRASES[tier];
     var idx = typeof seed === 'number'

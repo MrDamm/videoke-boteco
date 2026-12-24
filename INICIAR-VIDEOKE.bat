@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title Videokê de Boteco
+title Karaokê Camaki
 
 echo.
 echo ==========================================================
-echo                VIDEOKÊ DE BOTECO (PC)
+echo                  KARAOKÊ CAMAKI (PC)
 echo ==========================================================
 echo.
 

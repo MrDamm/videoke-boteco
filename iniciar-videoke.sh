@@ -7,7 +7,7 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Iniciando Videokê de Boteco..."
+echo "Iniciando Karaokê Camaki..."
 URL="http://localhost:${PORT:-3456}"
 if command -v xdg-open >/dev/null 2>&1; then
   (sleep 1 && xdg-open "$URL" >/dev/null 2>&1 || true) &
