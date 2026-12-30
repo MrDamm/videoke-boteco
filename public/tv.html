@@ -19,7 +19,7 @@
           </svg>
         </div>
         <h1 class="brand-title">Karaokê Camaki</h1>
-        <span class="brand-sub">Camargo &amp; Maki • Nota 0 a 100</span>
+        <span class="brand-sub" id="brand-sub">Camargo &amp; Maki • Boteco Zoeira</span>
       </div>
 
       <div class="topbar-actions">
@@ -38,6 +38,9 @@
             <line x1="23" y1="9" x2="17" y2="15"/>
             <line x1="17" y1="9" x2="23" y2="15"/>
           </svg>
+        </button>
+        <button id="btn-score-mode" class="btn btn-ghost" type="button" title="Trocar modo de pontuação">
+          <span id="score-mode-label">Modo: Zoeira</span>
         </button>
         <button id="btn-theme" class="btn btn-ghost" type="button" title="Trocar tema de cores">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -302,7 +305,7 @@
   <!-- Score Reveal Overlay -->
   <canvas id="confetti-canvas" class="hidden"></canvas>
   <div id="score-overlay" class="score-overlay hidden" role="dialog" aria-modal="true">
-    <div class="score-card">
+    <div class="score-card" id="sc-card">
       <div>
         <div class="score-singer" id="sc-singer">Cantor</div>
         <p class="score-song-title" id="sc-song">Música</p>
@@ -315,7 +318,7 @@
       </div>
 
       <div class="score-details-grid">
-        <div class="breakdown-list">
+        <div class="breakdown-list" id="sc-breakdown-list">
           <div class="breakdown-row">
             <div class="breakdown-head"><span>Presença Vocal</span><strong id="bd-presence-val">0 / 30</strong></div>
             <div class="breakdown-track"><div class="breakdown-fill" id="bd-presence-bar"></div></div>
@@ -344,6 +347,36 @@
         <button id="btn-sc-next" class="btn btn-gold" type="button">Próximo Cantor</button>
         <button id="btn-sc-replay" class="btn btn-ghost" type="button">Cantar de Novo</button>
         <button id="btn-sc-pause" class="btn btn-ghost" type="button">Pausar contagem</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Startup Mode Picker Modal -->
+  <div id="startup-mode-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="startup-mode-title">
+    <div class="modal-card startup-modal-card">
+      <div>
+        <h2 id="startup-mode-title">Como vai ser o Karaokê Camaki hoje?</h2>
+        <p class="startup-modal-sub">Escolha o clima da pontuação — você pode trocar quando quiser pelo botão <strong>Modo</strong> no topo.</p>
+      </div>
+
+      <div class="startup-mode-grid">
+        <button class="startup-mode-btn selected" id="pick-mode-zoeira" type="button" data-pick-mode="zoeira">
+          <div class="startup-mode-title-row">
+            <span class="startup-mode-title">Boteco Zoeira</span>
+            <span class="startup-mode-tag">Padrão</span>
+          </div>
+          <p class="startup-mode-desc">Nota leve e festiva estilo videokê de bar, sem boletim técnico de afinação — diversão garantida sem ninguém ficar sentido.</p>
+          <span class="startup-mode-hint">Frases animadas • Só a nota e o Top 5</span>
+        </button>
+
+        <button class="startup-mode-btn accent-card" id="pick-mode-competitivo" type="button" data-pick-mode="competitivo">
+          <div class="startup-mode-title-row">
+            <span class="startup-mode-title">Competitivo</span>
+            <span class="startup-mode-tag comp">Raiz 0–100</span>
+          </div>
+          <p class="startup-mode-desc">Placar técnico sincero de 0 a 100 com barras de Presença Vocal, Afinação, Melodia e Fraseado — só pros corajosos.</p>
+          <span class="startup-mode-hint">Avaliação rigorosa • Com leitura de afinação</span>
+        </button>
       </div>
     </div>
   </div>

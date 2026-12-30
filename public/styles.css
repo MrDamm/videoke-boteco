@@ -1599,3 +1599,129 @@ body.mobile-body {
     border-top: 1px solid var(--border);
   }
 }
+
+/* ============================================================
+   SCORING MODES (Boteco Zoeira vs Competitivo)
+   ============================================================ */
+.startup-modal-card {
+  max-width: 680px;
+  text-align: center;
+  gap: 20px;
+  padding: 30px 28px;
+}
+
+.startup-modal-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3.2vw, 30px);
+  color: var(--text);
+  line-height: 1.15;
+}
+
+.startup-modal-sub {
+  margin: 6px 0 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.startup-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .startup-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.startup-mode-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  background: var(--bg-stage);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.startup-mode-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.startup-mode-btn.accent-card:hover,
+.startup-mode-btn.accent-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.startup-mode-btn.selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.startup-mode-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.startup-mode-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--text);
+}
+
+.startup-mode-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--gold);
+  color: #0A1228;
+  white-space: nowrap;
+}
+
+.startup-mode-tag.comp {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.startup-mode-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.startup-mode-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* Zoeira mode cleanly hides technical tuning bars & live cents readout */
+.score-card.mode-zoeira .breakdown-list {
+  display: none;
+}
+
+.score-card.mode-zoeira .score-details-grid {
+  grid-template-columns: 1fr;
+  max-width: 420px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+body.mode-zoeira .stage-hud .note-readout {
+  display: none;
+}
+

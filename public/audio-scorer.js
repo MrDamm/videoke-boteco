@@ -166,6 +166,60 @@
     return { tier: tier, label: label, phrase: list[idx] };
   }
 
+  var ZOEIRA_PHRASES = {
+    silencio: [
+      'Eita, o microfone tirou folga nessa música?',
+      'Silêncio estratégico — na próxima solta o gogó!',
+      'Esqueceram de passar o microfone pro cantor!'
+    ],
+    animado: [
+      'Soltou o gogó com estilo! A mesa inteira curtiu!',
+      'Clássico de respeito — já merece bis!',
+      'Vibe lá em cima, o Karaokê Camaki aprovou!',
+      'Mandou super bem, energia 100%!'
+    ],
+    show: [
+      'Arrasou! O pessoal inteiro aplaudiu de pé!',
+      'Presença de palco de artista, mandou muito!',
+      'Showzaço! A galera cantou junto do começo ao fim!',
+      'Paga uma pra essa estrela que acabou de brilhar!'
+    ],
+    lenda: [
+      'LENDA DO CAMAKI! Troféu da noite garantido!',
+      'Espetáculo! Chama o empresário que nasceu uma estrela!',
+      'Nota máxima de respeito — dono do palco hoje!',
+      'Simplesmente inesquecível, bis obrigatório!'
+    ]
+  };
+
+  function classifyZoeiraScore(score, seed) {
+    var s = Math.round(clamp(Number(score) || 0, 0, 100));
+    var tier;
+    var label;
+    var list;
+    if (s <= 25) {
+      tier = 'desastre';
+      label = 'Mic de Folga';
+      list = ZOEIRA_PHRASES.silencio;
+    } else if (s <= 74) {
+      tier = 'churrasco';
+      label = 'Aprovado pela Mesa';
+      list = ZOEIRA_PHRASES.animado;
+    } else if (s <= 89) {
+      tier = 'show';
+      label = 'Show do Camaki';
+      list = ZOEIRA_PHRASES.show;
+    } else {
+      tier = 'lenda';
+      label = 'Lenda do Camaki';
+      list = ZOEIRA_PHRASES.lenda;
+    }
+    var idx = typeof seed === 'number'
+      ? Math.abs(Math.floor(seed)) % list.length
+      : Math.floor(Math.random() * list.length);
+    return { tier: tier, label: label, phrase: list[idx] };
+  }
+
   function ScoringEngine(options) {
     options = options || {};
     this.noiseFloorRms = typeof options.noiseFloorRms === 'number' ? options.noiseFloorRms : 0.008;
@@ -313,7 +367,48 @@
 
   ScoringEngine.prototype.computeFinalScore = function (options) {
     options = options || {};
+    var isZoeira = options.mode === 'zoeira';
+    var rand = typeof options.randomValue === 'number'
+      ? clamp(options.randomValue, 0, 1)
+      : Math.random();
+
+    if (isZoeira) {
+      var zEmptyStats = {
+        totalSec: Number(this.totalSec.toFixed(1)),
+        voicedFrames: this.voicedFrames,
+        unvoicedLoudFrames: this.unvoicedLoudFrames,
+        vocalRatio: this.totalFrames > 0 ? Number((this.voicedFrames / this.totalFrames).toFixed(3)) : 0,
+        avgCents: 0,
+        avgClarity: 0,
+        distinctNotes: 0,
+        phrases: 0,
+        clipRatio: 0,
+        monotonePenalty: false
+      };
+      var zScore;
+      if (options.micActive === false) {
+        zScore = Math.round(68 + rand * 30);
+      } else if (this.totalFrames === 0 || (this.voicedFrames < 5 && this.unvoicedLoudFrames < 10)) {
+        zScore = Math.round(rand * 12);
+      } else {
+        var strictRes = this.computeFinalScore(Object.assign({}, options, { mode: 'competitivo' }));
+        zScore = Math.round(clamp(64 + strictRes.score * 0.30 + (rand * 13 - 4), 62, 100));
+        zEmptyStats = strictRes.stats;
+      }
+      var zInfo = classifyZoeiraScore(zScore, options.seed);
+      return {
+        mode: 'zoeira',
+        score: zScore,
+        breakdown: null,
+        stats: zEmptyStats,
+        tier: zInfo.tier,
+        label: zInfo.label,
+        phrase: zInfo.phrase
+      };
+    }
+
     var empty = {
+      mode: 'competitivo',
       score: 0,
       breakdown: { presence: 0, tuning: 0, melody: 0, phrasing: 0 },
       stats: {
@@ -587,6 +682,7 @@
     detectPitchYIN: detectPitchYIN,
     ScoringEngine: ScoringEngine,
     classifyScore: classifyScore,
+    classifyZoeiraScore: classifyZoeiraScore,
     MicManager: MicManager,
     midiToNoteName: midiToNoteName
   };

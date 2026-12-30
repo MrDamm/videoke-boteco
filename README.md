@@ -33,7 +33,14 @@ No app, clique em **Microfone → Cabo Y / Direto → Conectar Microfone → Cal
 
 ---
 
-## Como funciona a nota (0 a 100 de verdade)
+## Dois modos de pontuação
+
+Ao abrir o app, você escolhe o clima da festa (e pode trocar quando quiser pelo botão **Modo** na barra superior):
+
+- **Boteco Zoeira *(padrão)*:** nota leve e festiva estilo videokê de bar, com frases divertidas e **sem** boletim técnico de afinação ou leitura de `cents` na tela — perfeito pra cantar e rir sem ninguém ficar sentido.
+- **Competitivo:** placar técnico sincero de **0 a 100**, com as 4 barras detalhadas abaixo (Presença Vocal, Afinação, Estabilidade & Melodia e Fraseado & Dinâmica).
+
+## Como funciona a nota (Competitivo: 0 a 100)
 
 O motor de áudio (`public/audio-scorer.js`) usa detecção de frequência fundamental **YIN** em tempo real (faixa vocal de 75 Hz a 1050 Hz) e combina 4 critérios:
 
@@ -42,7 +49,7 @@ O motor de áudio (`public/audio-scorer.js`) usa detecção de frequência funda
 - **Estabilidade & Melodia (0–25 pts):** sustentar notas com firmeza + usar notas variadas (trava anti-trapaça para quem faz *"aaaaah"* numa nota só a música inteira!).
 - **Fraseado & Dinâmica (0–10 pts):** alternância natural entre frases cantadas e pausas para respirar, sem estourar o microfone (*clipping*).
 
-### Faixas de reação do boteco
+### Faixas de reação do boteco (Competitivo)
 - **0–25:** Silêncio Constrangedor *(trombone triste + grilos)*
 - **26–49:** Valeu a Coragem *(ba-dum-tss!)*
 - **50–74:** Rei do Churrasco *(aplausos)*

@@ -10,8 +10,11 @@
 <body class="mobile-body">
   <header class="mobile-header">
     <div class="mobile-top-row">
-      <div class="mobile-brand">Karaokê Camaki</div>
-      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);">
+      <div style="min-width:0;">
+        <div class="mobile-brand">Karaokê Camaki</div>
+        <div id="mob-mode-label" style="font-size:11px;color:var(--text-muted);font-weight:600;">Modo: Boteco Zoeira</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);flex-shrink:0;">
         <span class="status-dot" id="mob-conn-dot"></span>
         <span id="mob-conn-text">Conectando...</span>
       </div>

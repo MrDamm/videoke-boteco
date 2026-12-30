@@ -166,4 +166,39 @@ const pro = runScenario('7. Crisp in-tune melody', (engine) => {
 });
 assert.ok(pro.score >= 88, `Pro singing expected >= 88, got ${pro.score}`);
 
+// 8. Zoeira mode: mic disconnected -> upbeat score 68..98
+const zoeiraNoMic = new ScoringEngine({ noiseFloorRms: 0.008, sensitivity: 1.0 })
+  .computeFinalScore({ mode: 'zoeira', micActive: false, randomValue: 0.5, seed: 0 });
+console.log(`  8. Zoeira (mic off)              => score=${String(zoeiraNoMic.score).padStart(3)} [${zoeiraNoMic.tier}] "${zoeiraNoMic.label}"`);
+assert.ok(zoeiraNoMic.score >= 68 && zoeiraNoMic.score <= 98, `Zoeira mic off expected 68..98, got ${zoeiraNoMic.score}`);
+
+// 9. Zoeira mode: mic connected + complete silence -> playful 0..12
+const zoeiraSilEngine = new ScoringEngine({ noiseFloorRms: 0.008, sensitivity: 1.0 });
+for (let i = 0; i < 400; i++) zoeiraSilEngine.processFrame(makeSilenceFrame(), SR, true, FRAME_SEC);
+const zoeiraSil = zoeiraSilEngine.computeFinalScore({ mode: 'zoeira', micActive: true, randomValue: 0.5, seed: 0 });
+console.log(`  9. Zoeira (mic silence)          => score=${String(zoeiraSil.score).padStart(3)} [${zoeiraSil.tier}] "${zoeiraSil.label}"`);
+assert.ok(zoeiraSil.score >= 0 && zoeiraSil.score <= 12, `Zoeira silence expected 0..12, got ${zoeiraSil.score}`);
+
+// 10. Zoeira mode: badly detuned singing -> friendly 62..100
+const zoeiraDetEngine = new ScoringEngine({ noiseFloorRms: 0.008, sensitivity: 1.0 });
+{
+  const ps = { phase: 0, sample: 0 };
+  const notes = [60, 62, 64, 65, 67, 64, 62, 60];
+  for (let p = 0; p < 5; p++) {
+    for (let f = 0; f < 56; f++) {
+      const m = notes[Math.floor(f / 14) % notes.length];
+      zoeiraDetEngine.processFrame(
+        makeToneFrame(midiFreq(m), 0.24, ps, { detuneCents: 38, wobbleCents: 26, noiseAmp: 0.04 }),
+        SR,
+        true,
+        FRAME_SEC
+      );
+    }
+    for (let s = 0; s < 16; s++) zoeiraDetEngine.processFrame(makeSilenceFrame(), SR, true, FRAME_SEC);
+  }
+}
+const zoeiraDet = zoeiraDetEngine.computeFinalScore({ mode: 'zoeira', micActive: true, randomValue: 0.5, seed: 0 });
+console.log(` 10. Zoeira (detuned singing)      => score=${String(zoeiraDet.score).padStart(3)} [${zoeiraDet.tier}] "${zoeiraDet.label}"`);
+assert.ok(zoeiraDet.score >= 62 && zoeiraDet.score <= 100, `Zoeira detuned expected 62..100, got ${zoeiraDet.score}`);
+
 console.log('ALL SCORER TESTS PASSED!');

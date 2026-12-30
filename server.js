@@ -152,7 +152,8 @@ function loadState() {
         history: Array.isArray(parsed.history) ? parsed.history : [],
         classics: Array.isArray(parsed.classics) && parsed.classics.length
           ? parsed.classics
-          : DEFAULT_CLASSICS.map((c) => ({ ...c }))
+          : DEFAULT_CLASSICS.map((c) => ({ ...c })),
+        scoreMode: parsed.scoreMode === 'competitivo' ? 'competitivo' : 'zoeira'
       };
     }
   } catch (err) {
@@ -162,7 +163,8 @@ function loadState() {
     current: null,
     queue: [],
     history: [],
-    classics: DEFAULT_CLASSICS.map((c) => ({ ...c }))
+    classics: DEFAULT_CLASSICS.map((c) => ({ ...c })),
+    scoreMode: 'zoeira'
   };
 }
 
@@ -175,7 +177,8 @@ function saveState() {
       current: state.current,
       queue: state.queue,
       history: state.history,
-      classics: state.classics
+      classics: state.classics,
+      scoreMode: state.scoreMode
     }, null, 2), 'utf8');
   } catch (err) {
     console.error('[state] Erro ao salvar state.json:', err.message);
@@ -231,7 +234,8 @@ function broadcastState() {
     current: state.current,
     queue: state.queue,
     history: state.history,
-    classics: state.classics
+    classics: state.classics,
+    scoreMode: state.scoreMode
   });
 }
 
@@ -514,7 +518,8 @@ const server = http.createServer(async (req, res) => {
         current: state.current,
         queue: state.queue,
         history: state.history,
-        classics: state.classics
+        classics: state.classics,
+        scoreMode: state.scoreMode
       })}\n\n`);
       sseClients.add(res);
       req.on('close', () => sseClients.delete(res));
@@ -530,8 +535,22 @@ const server = http.createServer(async (req, res) => {
         current: state.current,
         queue: state.queue,
         history: state.history,
-        classics: state.classics
+        classics: state.classics,
+        scoreMode: state.scoreMode
       });
+    }
+
+    // Scoring Mode
+    if (method === 'POST' && pathname === '/api/mode') {
+      const body = await readJsonBody(req);
+      const mode = body.mode === 'competitivo' ? 'competitivo' : (body.mode === 'zoeira' ? 'zoeira' : null);
+      if (!mode) {
+        return sendJson(res, 400, { error: 'Modo inválido. Use "zoeira" ou "competitivo".' });
+      }
+      state.scoreMode = mode;
+      saveState();
+      broadcastState();
+      return sendJson(res, 200, { scoreMode: state.scoreMode });
     }
 
     // Search

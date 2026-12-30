@@ -22,6 +22,7 @@
   var countdownPaused = false;
   var confettiAnimId = null;
   var lastRevealIsDemo = false;
+  var scoreMode = 'zoeira';
 
   // Helpers
   function $(id) { return document.getElementById(id); }
@@ -454,11 +455,25 @@
 
   // Score Reveal Flow
   function buildDemoResult() {
+    if (scoreMode === 'zoeira') {
+      var zSamples = [68, 76, 84, 92, 98];
+      var zScore = zSamples[Math.floor(Math.random() * zSamples.length)];
+      var zInfo = AudioMod.classifyZoeiraScore(zScore);
+      return {
+        mode: 'zoeira',
+        score: zScore,
+        breakdown: null,
+        tier: zInfo.tier,
+        label: zInfo.label + ' (Teste)',
+        phrase: zInfo.phrase
+      };
+    }
     var samples = [18, 42, 68, 84, 96];
     var score = samples[Math.floor(Math.random() * samples.length)];
     var info = AudioMod.classifyScore(score);
     var scale = score / 100;
     return {
+      mode: 'competitivo',
       score: score,
       breakdown: {
         presence: Math.round(30 * Math.min(1, scale * 1.05)),
@@ -499,9 +514,15 @@
       try { ytPlayer.pauseVideo(); } catch (_) {}
     }
 
-    var result = isDemo ? buildDemoResult() : engine.computeFinalScore();
+    var result = isDemo
+      ? buildDemoResult()
+      : engine.computeFinalScore({ mode: scoreMode, micActive: mic.active });
+    var isZoeira = (result.mode || scoreMode) === 'zoeira';
     var singer = isDemo ? 'Modo Demonstração' : (appState.current ? appState.current.singer : 'Cantor');
     var songTitle = isDemo ? 'Prévia da roleta de notas (não entra no ranking)' : (appState.current ? appState.current.title : 'Música');
+
+    var cardEl = $('sc-card');
+    if (cardEl) cardEl.classList.toggle('mode-zoeira', isZoeira);
 
     $('sc-singer').textContent = singer;
     $('sc-song').textContent = songTitle;
@@ -536,7 +557,7 @@
       var elapsed = Date.now() - startedAt;
       var progress = Math.min(1, elapsed / totalDuration);
       if (progress < 1) {
-        var fakeNum = Math.floor(Math.random() * 101);
+        var fakeNum = isZoeira ? Math.floor(60 + Math.random() * 41) : Math.floor(Math.random() * 101);
         $('sc-number').textContent = String(fakeNum).padStart(2, '0');
         if (step % 2 === 0 || progress > 0.65) {
           SFX.playTick(progress);
@@ -560,17 +581,19 @@
     $('sc-label').textContent = result.label;
     $('sc-phrase').textContent = result.phrase;
 
-    // Animate breakdown bars
-    requestAnimationFrame(function () {
-      $('bd-presence-val').textContent = result.breakdown.presence + ' / 30';
-      $('bd-presence-bar').style.width = ((result.breakdown.presence / 30) * 100) + '%';
-      $('bd-tuning-val').textContent = result.breakdown.tuning + ' / 35';
-      $('bd-tuning-bar').style.width = ((result.breakdown.tuning / 35) * 100) + '%';
-      $('bd-melody-val').textContent = result.breakdown.melody + ' / 25';
-      $('bd-melody-bar').style.width = ((result.breakdown.melody / 25) * 100) + '%';
-      $('bd-phrasing-val').textContent = result.breakdown.phrasing + ' / 10';
-      $('bd-phrasing-bar').style.width = ((result.breakdown.phrasing / 10) * 100) + '%';
-    });
+    // Animate breakdown bars only when present (Competitivo mode)
+    if (result.breakdown) {
+      requestAnimationFrame(function () {
+        $('bd-presence-val').textContent = result.breakdown.presence + ' / 30';
+        $('bd-presence-bar').style.width = ((result.breakdown.presence / 30) * 100) + '%';
+        $('bd-tuning-val').textContent = result.breakdown.tuning + ' / 35';
+        $('bd-tuning-bar').style.width = ((result.breakdown.tuning / 35) * 100) + '%';
+        $('bd-melody-val').textContent = result.breakdown.melody + ' / 25';
+        $('bd-melody-bar').style.width = ((result.breakdown.melody / 25) * 100) + '%';
+        $('bd-phrasing-val').textContent = result.breakdown.phrasing + ' / 10';
+        $('bd-phrasing-bar').style.width = ((result.breakdown.phrasing / 10) * 100) + '%';
+      });
+    }
 
     SFX.playRevealSfx(result.score);
     if (result.score >= 75) {
@@ -752,7 +775,9 @@
     });
 
     if ($('vu-frames')) {
-      $('vu-frames').textContent = Math.round(pct * 100) + '% voz';
+      $('vu-frames').textContent = scoreMode === 'zoeira'
+        ? (mic.active ? 'ATIVO' : '')
+        : Math.round(pct * 100) + '% voz';
     }
   }
 
@@ -929,6 +954,7 @@
       if (e.key === 'Escape') {
         $('mic-modal').classList.add('hidden');
         $('qr-modal').classList.add('hidden');
+        $('startup-mode-modal').classList.add('hidden');
         if (scoreOverlayOpen) closeScoreOverlay();
         return;
       }
@@ -954,6 +980,9 @@
     es.addEventListener('state', function (ev) {
       try {
         appState = JSON.parse(ev.data);
+        if (appState.scoreMode && appState.scoreMode !== scoreMode) {
+          applyScoreMode(appState.scoreMode, false);
+        }
         renderState();
       } catch (_) {}
     });
@@ -973,6 +1002,35 @@
     es.onerror = function () {
       // Browser auto-reconnects SSE
     };
+  }
+
+  // Score Mode Switcher (Boteco Zoeira vs Competitivo)
+  function applyScoreMode(mode, persistServer) {
+    scoreMode = mode === 'competitivo' ? 'competitivo' : 'zoeira';
+    var isZoeira = scoreMode === 'zoeira';
+    document.body.classList.toggle('mode-zoeira', isZoeira);
+    document.body.classList.toggle('mode-competitivo', !isZoeira);
+
+    var lbl = $('score-mode-label');
+    if (lbl) lbl.textContent = isZoeira ? 'Modo: Zoeira' : 'Modo: Competitivo';
+    var sub = $('brand-sub');
+    if (sub) sub.textContent = isZoeira
+      ? 'Camargo & Maki • Boteco Zoeira'
+      : 'Camargo & Maki • Competitivo 0–100';
+
+    var pickZ = $('pick-mode-zoeira');
+    var pickC = $('pick-mode-competitivo');
+    if (pickZ) pickZ.classList.toggle('selected', isZoeira);
+    if (pickC) pickC.classList.toggle('selected', !isZoeira);
+
+    try { localStorage.setItem('camaki_score_mode', scoreMode); } catch (_) {}
+
+    if (persistServer) {
+      api('/api/mode', {
+        method: 'POST',
+        body: JSON.stringify({ mode: scoreMode })
+      }).catch(function () {});
+    }
   }
 
   // Theme Switcher
@@ -1006,6 +1064,12 @@
     } catch (_) {
       applyTheme('noite', false);
     }
+    try {
+      applyScoreMode(localStorage.getItem('camaki_score_mode') || 'zoeira', false);
+    } catch (_) {
+      applyScoreMode('zoeira', false);
+    }
+
     var themeBtn = $('btn-theme');
     if (themeBtn) {
       themeBtn.addEventListener('click', function () {
@@ -1014,6 +1078,44 @@
         showToast('Tema: ' + next.label);
       });
     }
+
+    var modeBtn = $('btn-score-mode');
+    var modeModal = $('startup-mode-modal');
+    if (modeBtn && modeModal) {
+      modeBtn.addEventListener('click', function () {
+        modeModal.classList.remove('hidden');
+      });
+    }
+    if (modeModal) {
+      modeModal.querySelectorAll('[data-pick-mode]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          SFX.unlock();
+          var picked = card.getAttribute('data-pick-mode');
+          applyScoreMode(picked, true);
+          try { sessionStorage.setItem('camaki_mode_chosen', '1'); } catch (_) {}
+          modeModal.classList.add('hidden');
+          showToast(
+            picked === 'zoeira'
+              ? 'Modo Boteco Zoeira ativado! Só diversão!'
+              : 'Modo Competitivo ativado! Afinação na veia!',
+            'success'
+          );
+        });
+      });
+      modeModal.addEventListener('click', function (e) {
+        if (e.target === modeModal && sessionStorage.getItem('camaki_mode_chosen')) {
+          modeModal.classList.add('hidden');
+        }
+      });
+      try {
+        if (!sessionStorage.getItem('camaki_mode_chosen')) {
+          modeModal.classList.remove('hidden');
+        }
+      } catch (_) {
+        modeModal.classList.remove('hidden');
+      }
+    }
+
     bindEvents();
     try {
       serverInfo = await api('/api/info');
@@ -1023,6 +1125,7 @@
     }
     try {
       appState = await api('/api/state');
+      if (appState.scoreMode) applyScoreMode(appState.scoreMode, false);
       renderState();
     } catch (_) {}
     connectEvents();

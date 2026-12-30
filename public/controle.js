@@ -50,6 +50,12 @@
   function renderState() {
     var cur = appState.current;
     $('mob-queue-count').textContent = String(appState.queue.length);
+    var modeLbl = $('mob-mode-label');
+    if (modeLbl) {
+      modeLbl.textContent = appState.scoreMode === 'competitivo'
+        ? 'Modo: Competitivo (0–100)'
+        : 'Modo: Boteco Zoeira';
+    }
 
     if (cur) {
       $('mob-np-singer').textContent = 'No palco agora: ' + cur.singer;
