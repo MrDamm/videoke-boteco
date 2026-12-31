@@ -68,7 +68,7 @@ function midiFreq(m) {
   return 440 * Math.pow(2, (m - 69) / 12);
 }
 
-console.log('Running Karaokê Camaki ScoringEngine tests...');
+console.log('Running Karaokê C.Maki ScoringEngine tests...');
 
 // 1. Complete silence
 const silence = runScenario('1. Complete silence', (engine) => {

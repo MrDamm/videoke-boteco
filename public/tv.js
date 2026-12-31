@@ -1132,7 +1132,7 @@
     if (pickZ) pickZ.classList.toggle('selected', isZoeira);
     if (pickC) pickC.classList.toggle('selected', !isZoeira);
 
-    try { localStorage.setItem('camaki_score_mode', scoreMode); } catch (_) {}
+    try { localStorage.setItem('cmaki_score_mode', scoreMode); } catch (_) {}
 
     if (persistServer) {
       api('/api/mode', {
@@ -1163,18 +1163,18 @@
     var lbl = $('theme-label');
     if (lbl) lbl.textContent = 'Tema: ' + t.label;
     if (persist) {
-      try { localStorage.setItem('camaki_theme', t.id); } catch (_) {}
+      try { localStorage.setItem('cmaki_theme', t.id); } catch (_) {}
     }
   }
 
   async function init() {
     try {
-      applyTheme(localStorage.getItem('camaki_theme') || 'noite', false);
+      applyTheme(localStorage.getItem('cmaki_theme') || 'noite', false);
     } catch (_) {
       applyTheme('noite', false);
     }
     try {
-      applyScoreMode(localStorage.getItem('camaki_score_mode') || 'zoeira', false);
+      applyScoreMode(localStorage.getItem('cmaki_score_mode') || 'zoeira', false);
     } catch (_) {
       applyScoreMode('zoeira', false);
     }
@@ -1201,7 +1201,7 @@
           SFX.unlock();
           var picked = card.getAttribute('data-pick-mode');
           applyScoreMode(picked, true);
-          try { sessionStorage.setItem('camaki_mode_chosen', '1'); } catch (_) {}
+          try { sessionStorage.setItem('cmaki_mode_chosen', '1'); } catch (_) {}
           modeModal.classList.add('hidden');
           showToast(
             picked === 'zoeira'
@@ -1212,12 +1212,12 @@
         });
       });
       modeModal.addEventListener('click', function (e) {
-        if (e.target === modeModal && sessionStorage.getItem('camaki_mode_chosen')) {
+        if (e.target === modeModal && sessionStorage.getItem('cmaki_mode_chosen')) {
           modeModal.classList.add('hidden');
         }
       });
       try {
-        if (!sessionStorage.getItem('camaki_mode_chosen')) {
+        if (!sessionStorage.getItem('cmaki_mode_chosen')) {
           modeModal.classList.remove('hidden');
         }
       } catch (_) {

@@ -320,7 +320,7 @@ async function searchYouTube(rawQuery, karaokeMode) {
     results.push({
       videoId: classicMatch.videoId,
       title: `${classicMatch.title} — ${classicMatch.artist}`,
-      channel: classicMatch.channel || 'Clássico do Camaki',
+      channel: classicMatch.channel || 'Clássico do C.Maki',
       duration: classicMatch.duration || '',
       thumbnail: classicMatch.thumbnail || `https://i.ytimg.com/vi/${classicMatch.videoId}/hqdefault.jpg`,
       code: classicMatch.code
@@ -576,7 +576,7 @@ const server = http.createServer(async (req, res) => {
         channel: String(body.channel || 'YouTube').trim().slice(0, 80),
         duration: String(body.duration || '').trim().slice(0, 20),
         thumbnail: String(body.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`).trim(),
-        singer: String(body.singer || 'Anônimo do Camaki').trim().slice(0, 40) || 'Anônimo do Camaki',
+        singer: String(body.singer || 'Anônimo do C.Maki').trim().slice(0, 40) || 'Anônimo do C.Maki',
         code: body.code ? String(body.code).trim().slice(0, 8) : null,
         addedAt: Date.now()
       };
@@ -658,7 +658,7 @@ const server = http.createServer(async (req, res) => {
       const scoreVal = Math.max(0, Math.min(100, Math.round(Number(body.score) || 0)));
       const entry = {
         id: newId(),
-        singer: String(body.singer || state.current?.singer || 'Anônimo do Camaki').trim().slice(0, 40),
+        singer: String(body.singer || state.current?.singer || 'Anônimo do C.Maki').trim().slice(0, 40),
         title: String(body.title || state.current?.title || 'Música').trim().slice(0, 160),
         videoId: String(body.videoId || state.current?.videoId || '').trim().slice(0, 20),
         score: scoreVal,
@@ -727,7 +727,7 @@ server.listen(PORT, '0.0.0.0', () => {
   const info = getLanInfo();
   console.log('');
   console.log('╔══════════════════════════════════════════════════════════╗');
-  console.log('║                 KARAOKÊ CAMAKI — ONLINE!                 ║');
+  console.log('║                 KARAOKÊ C.MAKI — ONLINE!                 ║');
   console.log('╠══════════════════════════════════════════════════════════╣');
   console.log(`║  Tela da TV / PC:   ${info.tvUrl.padEnd(36)}║`);
   console.log(`║  Controle Celular:  ${info.mobileUrl.padEnd(36)}║`);

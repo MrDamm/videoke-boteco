@@ -131,7 +131,7 @@
       'Isso foi show de verdade, bis imediato!'
     ],
     lenda: [
-      'LENDA DO CAMAKI! Chama o empresário agora!',
+      'LENDA DO C.MAKI! Chama o empresário agora!',
       'Impecável! Até o garçom parou de servir pra ouvir!',
       'Nota absurda! Dono do microfone da noite!',
       'Perfeição pura — merece troféu e rodada grátis!',
@@ -157,7 +157,7 @@
       label = 'Show de Boteco';
     } else {
       tier = 'lenda';
-      label = 'Lenda do Camaki';
+      label = 'Lenda do C.Maki';
     }
     var list = TIER_PHRASES[tier];
     var idx = typeof seed === 'number'
@@ -175,7 +175,7 @@
     animado: [
       'Soltou o gogó com estilo! A mesa inteira curtiu!',
       'Clássico de respeito — já merece bis!',
-      'Vibe lá em cima, o Karaokê Camaki aprovou!',
+      'Vibe lá em cima, o Karaokê C.Maki aprovou!',
       'Mandou super bem, energia 100%!'
     ],
     show: [
@@ -185,7 +185,7 @@
       'Paga uma pra essa estrela que acabou de brilhar!'
     ],
     lenda: [
-      'LENDA DO CAMAKI! Troféu da noite garantido!',
+      'LENDA DO C.MAKI! Troféu da noite garantido!',
       'Espetáculo! Chama o empresário que nasceu uma estrela!',
       'Nota máxima de respeito — dono do palco hoje!',
       'Simplesmente inesquecível, bis obrigatório!'
@@ -207,11 +207,11 @@
       list = ZOEIRA_PHRASES.animado;
     } else if (s <= 89) {
       tier = 'show';
-      label = 'Show do Camaki';
+      label = 'Show do C.Maki';
       list = ZOEIRA_PHRASES.show;
     } else {
       tier = 'lenda';
-      label = 'Lenda do Camaki';
+      label = 'Lenda do C.Maki';
       list = ZOEIRA_PHRASES.lenda;
     }
     var idx = typeof seed === 'number'

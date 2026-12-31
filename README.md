@@ -1,4 +1,4 @@
-# Karaokê Camaki
+# Karaokê C.Maki
 
 Karaokê da família **Camargo & Maki** para PC — **zero dependências externas (`npm install` não é necessário)**, com busca direta de karaokê no YouTube (sem chave de API), **QR Code para a galera pedir música pelo celular no Wi-Fi**, **códigos clássicos de 4 dígitos** e **placar real de 0 a 100** analisando o microfone em tempo real.
 
@@ -55,7 +55,7 @@ O motor de áudio (`public/audio-scorer.js`) usa detecção de frequência funda
 - **26–49:** Valeu a Coragem *(ba-dum-tss!)*
 - **50–74:** Rei do Churrasco *(aplausos)*
 - **75–89:** Show de Boteco *(fanfarra + confete)*
-- **90–100:** Lenda do Camaki *(fanfarra completa + chuva de confete!)*
+- **90–100:** Lenda do C.Maki *(fanfarra completa + chuva de confete!)*
 
 ---
 

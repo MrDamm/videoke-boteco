@@ -332,7 +332,7 @@
 
   async function init() {
     try {
-      var savedTheme = localStorage.getItem('camaki_theme');
+      var savedTheme = localStorage.getItem('cmaki_theme');
       if (savedTheme && savedTheme !== 'noite') {
         document.documentElement.dataset.theme = savedTheme;
       } else {
