@@ -166,11 +166,11 @@ const pro = runScenario('7. Crisp in-tune melody', (engine) => {
 });
 assert.ok(pro.score >= 88, `Pro singing expected >= 88, got ${pro.score}`);
 
-// 8. Zoeira mode: mic disconnected -> upbeat score 68..98
+// 8. Zoeira mode: mic disconnected -> upbeat score 64..99
 const zoeiraNoMic = new ScoringEngine({ noiseFloorRms: 0.008, sensitivity: 1.0 })
   .computeFinalScore({ mode: 'zoeira', micActive: false, randomValue: 0.5, seed: 0 });
 console.log(`  8. Zoeira (mic off)              => score=${String(zoeiraNoMic.score).padStart(3)} [${zoeiraNoMic.tier}] "${zoeiraNoMic.label}"`);
-assert.ok(zoeiraNoMic.score >= 68 && zoeiraNoMic.score <= 98, `Zoeira mic off expected 68..98, got ${zoeiraNoMic.score}`);
+assert.ok(zoeiraNoMic.score >= 64 && zoeiraNoMic.score <= 99, `Zoeira mic off expected 64..99, got ${zoeiraNoMic.score}`);
 
 // 9. Zoeira mode: mic connected + complete silence -> playful 0..12
 const zoeiraSilEngine = new ScoringEngine({ noiseFloorRms: 0.008, sensitivity: 1.0 });
@@ -200,5 +200,48 @@ const zoeiraDetEngine = new ScoringEngine({ noiseFloorRms: 0.008, sensitivity: 1
 const zoeiraDet = zoeiraDetEngine.computeFinalScore({ mode: 'zoeira', micActive: true, randomValue: 0.5, seed: 0 });
 console.log(` 10. Zoeira (detuned singing)      => score=${String(zoeiraDet.score).padStart(3)} [${zoeiraDet.tier}] "${zoeiraDet.label}"`);
 assert.ok(zoeiraDet.score >= 62 && zoeiraDet.score <= 100, `Zoeira detuned expected 62..100, got ${zoeiraDet.score}`);
+
+// 11. Zoeira mode: periodic jackpot on detuned singing -> 94..100 (lenda)
+const zoeiraJackpot = zoeiraDetEngine.computeFinalScore({
+  mode: 'zoeira',
+  micActive: true,
+  zoeiraJackpot: true,
+  randomValue: 0.5,
+  seed: 0
+});
+console.log(` 11. Zoeira (periodic jackpot)     => score=${String(zoeiraJackpot.score).padStart(3)} [${zoeiraJackpot.tier}] "${zoeiraJackpot.label}"`);
+assert.ok(zoeiraJackpot.score >= 94 && zoeiraJackpot.score <= 100, `Zoeira jackpot expected 94..100, got ${zoeiraJackpot.score}`);
+assert.strictEqual(zoeiraJackpot.tier, 'lenda', `Zoeira jackpot tier expected lenda, got ${zoeiraJackpot.tier}`);
+
+// 12. Zoeira mode: silence resists periodic jackpot -> 0..12
+const zoeiraSilJackpot = zoeiraSilEngine.computeFinalScore({
+  mode: 'zoeira',
+  micActive: true,
+  zoeiraJackpot: true,
+  randomValue: 0.5,
+  seed: 0
+});
+console.log(` 12. Zoeira (silence vs jackpot)   => score=${String(zoeiraSilJackpot.score).padStart(3)} [${zoeiraSilJackpot.tier}] "${zoeiraSilJackpot.label}"`);
+assert.ok(zoeiraSilJackpot.score >= 0 && zoeiraSilJackpot.score <= 12, `Zoeira silence jackpot expected 0..12, got ${zoeiraSilJackpot.score}`);
+
+// 13. Zoeira mode: randomness spread across identical detuned singing
+const zoeiraRandLow = zoeiraDetEngine.computeFinalScore({
+  mode: 'zoeira',
+  micActive: true,
+  zoeiraJackpot: false,
+  randomValue: 0.05,
+  seed: 0
+});
+const zoeiraRandHigh = zoeiraDetEngine.computeFinalScore({
+  mode: 'zoeira',
+  micActive: true,
+  zoeiraJackpot: false,
+  randomValue: 0.90,
+  seed: 0
+});
+console.log(` 13. Zoeira (random spread)        => low=${zoeiraRandLow.score}, high=${zoeiraRandHigh.score} (diff=${zoeiraRandHigh.score - zoeiraRandLow.score})`);
+assert.ok(zoeiraRandLow.score >= 60 && zoeiraRandLow.score <= 99, `Zoeira rand low expected 60..99, got ${zoeiraRandLow.score}`);
+assert.ok(zoeiraRandHigh.score >= 60 && zoeiraRandHigh.score <= 99, `Zoeira rand high expected 60..99, got ${zoeiraRandHigh.score}`);
+assert.ok(zoeiraRandHigh.score - zoeiraRandLow.score >= 20, `Zoeira spread expected >= 20, got ${zoeiraRandHigh.score - zoeiraRandLow.score}`);
 
 console.log('ALL SCORER TESTS PASSED!');

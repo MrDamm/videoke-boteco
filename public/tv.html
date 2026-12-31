@@ -68,6 +68,17 @@
             <div id="yt-player"></div>
           </div>
 
+          <div id="stage-timer" class="stage-timer hidden" aria-live="off" title="Tempo restante do vídeo">
+            <div class="stage-timer-top">
+              <span class="stage-timer-label" id="stage-timer-label">FALTA</span>
+              <span class="stage-timer-rem" id="stage-timer-rem">--:--</span>
+            </div>
+            <div class="stage-timer-sub" id="stage-timer-sub">00:00 / --:--</div>
+            <div class="stage-timer-track">
+              <div class="stage-timer-fill" id="stage-timer-fill"></div>
+            </div>
+          </div>
+
           <div id="player-error" class="player-error hidden">
             <h3>Ops! Esse vídeo bloqueou exibição incorporada</h3>
             <p id="player-error-msg">Alguns canais do YouTube impedem tocar fora do site. Podemos buscar outra versão karaokê dessa música em 1 clique.</p>
@@ -365,8 +376,8 @@
             <span class="startup-mode-title">Boteco Zoeira</span>
             <span class="startup-mode-tag">Padrão</span>
           </div>
-          <p class="startup-mode-desc">Nota leve e festiva estilo videokê de bar, sem boletim técnico de afinação — diversão garantida sem ninguém ficar sentido.</p>
-          <span class="startup-mode-hint">Frases animadas • Só a nota e o Top 5</span>
+          <p class="startup-mode-desc">Nota leve e aleatória estilo videokê de bar (com notas altas surpresa!), sem medidor de voz na tela nem boletim técnico.</p>
+          <span class="startup-mode-hint">Tela limpa • Notas surpresa • Só a nota e o Top 5</span>
         </button>
 
         <button class="startup-mode-btn accent-card" id="pick-mode-competitivo" type="button" data-pick-mode="competitivo">

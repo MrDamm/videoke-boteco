@@ -37,8 +37,9 @@ No app, clique em **Microfone → Cabo Y / Direto → Conectar Microfone → Cal
 
 Ao abrir o app, você escolhe o clima da festa (e pode trocar quando quiser pelo botão **Modo** na barra superior):
 
-- **Boteco Zoeira *(padrão)*:** nota leve e festiva estilo videokê de bar, com frases divertidas e **sem** boletim técnico de afinação ou leitura de `cents` na tela — perfeito pra cantar e rir sem ninguém ficar sentido.
-- **Competitivo:** placar técnico sincero de **0 a 100**, com as 4 barras detalhadas abaixo (Presença Vocal, Afinação, Estabilidade & Melodia e Fraseado & Dinâmica).
+- **Boteco Zoeira *(padrão)*:** nota leve e aleatória estilo videokê de bar (com notas altas surpresa a cada poucas músicas!), frases divertidas e **sem** medidor de voz (`CANTANDO`), `cents` ou boletim técnico na tela principal — foco total na música e na diversão.
+- **Competitivo:** placar técnico sincero de **0 a 100**, com o medidor de voz ao vivo e as 4 barras detalhadas abaixo (Presença Vocal, Afinação, Estabilidade & Melodia e Fraseado & Dinâmica).
+- **Temporizador no canto do vídeo:** nos dois modos, um contador discreto mostra quanto tempo falta para a música acabar (`FALTA`, tempo decorrido/total e barra de progresso).
 
 ## Como funciona a nota (Competitivo: 0 a 100)
 
@@ -95,7 +96,7 @@ Você pode cadastrar seus próprios códigos de 4 dígitos direto pelo celular n
 npm test
 ```
 
-Roda 7 cenários sintéticos de áudio (silêncio, ruído/grito, nota única repetida, cantar só 2s, desafinado, amador e afinado) para garantir a faixa honesta de 0 a 100.
+Roda 13 cenários automatizados (7 cenários sintéticos do modo Competitivo — silêncio, ruído/grito, nota única repetida, cantar só 2s, desafinado, amador e afinado — mais 6 cenários do modo Boteco Zoeira, incluindo aleatoriedade, nota alta surpresa periódica e silêncio com microfone ligado).
 
 ## Observação sobre YouTube
 

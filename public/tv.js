@@ -23,6 +23,10 @@
   var confettiAnimId = null;
   var lastRevealIsDemo = false;
   var scoreMode = 'zoeira';
+  var zoeiraSongsSinceHigh = 0;
+  var zoeiraNextHighTarget = 3 + Math.floor(Math.random() * 3);
+  var ytPaused = false;
+  var overrideDurationSec = 0;
 
   // Helpers
   function $(id) { return document.getElementById(id); }
@@ -129,18 +133,25 @@
         onStateChange: function (e) {
           if (e.data === window.YT.PlayerState.PLAYING) {
             ytPlaying = true;
+            ytPaused = false;
             $('player-error').classList.add('hidden');
-          } else if (e.data === window.YT.PlayerState.PAUSED || e.data === window.YT.PlayerState.BUFFERING) {
+          } else if (e.data === window.YT.PlayerState.PAUSED) {
+            ytPlaying = false;
+            ytPaused = true;
+          } else if (e.data === window.YT.PlayerState.BUFFERING) {
             ytPlaying = false;
           } else if (e.data === window.YT.PlayerState.ENDED) {
             ytPlaying = false;
+            ytPaused = false;
             if (appState.current && !scoreOverlayOpen) {
               finishAndRevealScore(false);
             }
           }
+          updateVideoTimer();
         },
         onError: function (e) {
           ytPlaying = false;
+          ytPaused = false;
           var code = e && e.data;
           var msg = 'O vídeo retornou erro ' + code + '. Alguns canais bloqueiam reprodução fora do YouTube.';
           if (code === 101 || code === 150 || code === 153) {
@@ -150,16 +161,92 @@
           }
           $('player-error-msg').textContent = msg;
           $('player-error').classList.remove('hidden');
+          updateVideoTimer();
         }
       }
     });
   }
 
+  function parseDurationToSec(str) {
+    if (!str || typeof str !== 'string') return 0;
+    var parts = str.trim().split(':').map(Number);
+    if (!parts.length || parts.some(function (n) { return !isFinite(n) || n < 0; })) return 0;
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return 0;
+  }
+
+  function formatClock(sec) {
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var r = s % 60;
+    if (h > 0) {
+      return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  function updateVideoTimer() {
+    var box = $('stage-timer');
+    if (!box) return;
+    var errEl = $('player-error');
+    var hasError = errEl && !errEl.classList.contains('hidden');
+    if (!appState.current || scoreOverlayOpen || hasError) {
+      box.classList.add('hidden');
+      return;
+    }
+
+    box.classList.remove('hidden');
+    var curSec = 0;
+    var durSec = 0;
+    if (ytPlayer && ytReady) {
+      try {
+        var ct = Number(ytPlayer.getCurrentTime());
+        var dt = Number(ytPlayer.getDuration());
+        if (isFinite(ct) && ct > 0) curSec = ct;
+        if (isFinite(dt) && dt > 0) durSec = dt;
+      } catch (_) {}
+    }
+    if (durSec <= 0) {
+      durSec = overrideDurationSec || parseDurationToSec(appState.current.duration);
+    }
+
+    var lblEl = $('stage-timer-label');
+    var remEl = $('stage-timer-rem');
+    var subEl = $('stage-timer-sub');
+    var fillEl = $('stage-timer-fill');
+
+    box.classList.toggle('paused', ytPaused);
+
+    if (durSec > 0) {
+      curSec = Math.max(0, Math.min(durSec, curSec));
+      var remSec = Math.max(0, Math.round(durSec - curSec));
+      var pct = Math.min(100, Math.max(0, (curSec / durSec) * 100));
+      var isEnding = remSec <= 30 && curSec > 5;
+      box.classList.toggle('ending', isEnding);
+      if (lblEl) lblEl.textContent = ytPaused ? 'PAUSADO' : (isEnding ? 'FINAL' : 'FALTA');
+      if (remEl) remEl.textContent = formatClock(remSec);
+      if (subEl) subEl.textContent = formatClock(curSec) + ' / ' + formatClock(durSec);
+      if (fillEl) fillEl.style.width = pct.toFixed(1) + '%';
+    } else {
+      box.classList.remove('ending');
+      if (lblEl) lblEl.textContent = ytPaused ? 'PAUSADO' : 'FALTA';
+      if (remEl) remEl.textContent = '--:--';
+      if (subEl) subEl.textContent = 'Carregando...';
+      if (fillEl) fillEl.style.width = '0%';
+    }
+  }
+
+  setInterval(updateVideoTimer, 250);
+
   function loadVideo(videoId) {
+    ytPaused = false;
     $('player-error').classList.add('hidden');
     $('stage-idle').classList.add('hidden');
     $('yt-player-wrap').classList.remove('hidden');
     triedVideoIds.add(videoId);
+    updateVideoTimer();
 
     if (ytPlayer && ytReady) {
       try {
@@ -173,9 +260,12 @@
 
   function stopVideo() {
     ytPlaying = false;
+    ytPaused = false;
+    overrideDurationSec = 0;
     $('player-error').classList.add('hidden');
     $('yt-player-wrap').classList.add('hidden');
     $('stage-idle').classList.remove('hidden');
+    updateVideoTimer();
     if (ytPlayer && ytReady) {
       try { ytPlayer.stopVideo(); } catch (_) {}
     }
@@ -197,6 +287,7 @@
 
       if (cur.id !== currentSongId) {
         currentSongId = cur.id;
+        overrideDurationSec = 0;
         triedVideoIds = new Set();
         engine.reset();
         if (scoreOverlayOpen) closeScoreOverlay();
@@ -373,6 +464,7 @@
       var data = await api('/api/search?q=' + encodeURIComponent(cleanTitle) + '&karaoke=1');
       var alt = (data.results || []).find(function (r) { return !triedVideoIds.has(r.videoId); });
       if (alt) {
+        overrideDurationSec = parseDurationToSec(alt.duration);
         showToast('Carregando outra versão: ' + alt.channel, 'success');
         loadVideo(alt.videoId);
       } else {
@@ -456,7 +548,7 @@
   // Score Reveal Flow
   function buildDemoResult() {
     if (scoreMode === 'zoeira') {
-      var zSamples = [68, 76, 84, 92, 98];
+      var zSamples = [66, 74, 82, 88, 95, 99];
       var zScore = zSamples[Math.floor(Math.random() * zSamples.length)];
       var zInfo = AudioMod.classifyZoeiraScore(zScore);
       return {
@@ -510,13 +602,27 @@
     lastRevealIsDemo = Boolean(isDemo);
     scoreOverlayOpen = true;
     ytPlaying = false;
+    updateVideoTimer();
     if (ytPlayer && ytReady && !isDemo) {
       try { ytPlayer.pauseVideo(); } catch (_) {}
     }
 
+    var isJackpotDue = !isDemo && scoreMode === 'zoeira' && (zoeiraSongsSinceHigh + 1) >= zoeiraNextHighTarget;
     var result = isDemo
       ? buildDemoResult()
-      : engine.computeFinalScore({ mode: scoreMode, micActive: mic.active });
+      : engine.computeFinalScore({
+          mode: scoreMode,
+          micActive: mic.active,
+          zoeiraJackpot: isJackpotDue
+        });
+    if (!isDemo && scoreMode === 'zoeira' && result.score > 25) {
+      if (result.score >= 93) {
+        zoeiraSongsSinceHigh = 0;
+        zoeiraNextHighTarget = 3 + Math.floor(Math.random() * 3);
+      } else {
+        zoeiraSongsSinceHigh++;
+      }
+    }
     var isZoeira = (result.mode || scoreMode) === 'zoeira';
     var singer = isDemo ? 'Modo Demonstração' : (appState.current ? appState.current.singer : 'Cantor');
     var songTitle = isDemo ? 'Prévia da roleta de notas (não entra no ranking)' : (appState.current ? appState.current.title : 'Música');
@@ -647,6 +753,7 @@
     stopConfetti();
     scoreOverlayOpen = false;
     $('score-overlay').classList.add('hidden');
+    updateVideoTimer();
   }
 
   async function proceedNextFromScore() {
@@ -660,6 +767,8 @@
   function replayCurrent() {
     closeScoreOverlay();
     engine.reset();
+    ytPaused = false;
+    updateVideoTimer();
     if (appState.current && ytPlayer && ytReady) {
       try {
         ytPlayer.seekTo(0, true);

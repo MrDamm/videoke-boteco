@@ -368,9 +368,13 @@
   ScoringEngine.prototype.computeFinalScore = function (options) {
     options = options || {};
     var isZoeira = options.mode === 'zoeira';
-    var rand = typeof options.randomValue === 'number'
+    var hasDetRand = typeof options.randomValue === 'number';
+    var rand = hasDetRand
       ? clamp(options.randomValue, 0, 1)
       : Math.random();
+    var rand2 = typeof options.bonusRandomValue === 'number'
+      ? clamp(options.bonusRandomValue, 0, 1)
+      : (hasDetRand ? rand : Math.random());
 
     if (isZoeira) {
       var zEmptyStats = {
@@ -385,15 +389,27 @@
         clipRatio: 0,
         monotonePenalty: false
       };
+      var isSilenceWithMic = options.micActive !== false &&
+        (this.totalFrames === 0 || (this.voicedFrames < 5 && this.unvoicedLoudFrames < 10));
       var zScore;
-      if (options.micActive === false) {
-        zScore = Math.round(68 + rand * 30);
-      } else if (this.totalFrames === 0 || (this.voicedFrames < 5 && this.unvoicedLoudFrames < 10)) {
+      if (isSilenceWithMic) {
         zScore = Math.round(rand * 12);
+      } else if (options.zoeiraJackpot === true) {
+        if (options.micActive !== false) {
+          var jackpotStrict = this.computeFinalScore(Object.assign({}, options, { mode: 'competitivo' }));
+          zEmptyStats = jackpotStrict.stats;
+        }
+        zScore = Math.round(94 + rand * 6);
+      } else if (options.micActive === false) {
+        zScore = Math.round(64 + rand * 35);
       } else {
         var strictRes = this.computeFinalScore(Object.assign({}, options, { mode: 'competitivo' }));
-        zScore = Math.round(clamp(64 + strictRes.score * 0.30 + (rand * 13 - 4), 62, 100));
         zEmptyStats = strictRes.stats;
+        if (options.zoeiraJackpot !== false && rand2 >= 0.85) {
+          zScore = Math.round(93 + rand * 7);
+        } else {
+          zScore = Math.round(clamp(58 + strictRes.score * 0.18 + rand * 28, 60, 99));
+        }
       }
       var zInfo = classifyZoeiraScore(zScore, options.seed);
       return {
