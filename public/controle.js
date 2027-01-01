@@ -3,8 +3,48 @@
 
   var appState = { current: null, queue: [], history: [], classics: [] };
   var scoreBannerTimer = null;
+  var sseConnected = false;
+  var pollTimer = null;
 
   function $(id) { return document.getElementById(id); }
+
+  function setConnStatus(isOnline, label) {
+    var dot = $('mob-conn-dot');
+    var txt = $('mob-conn-text');
+    if (dot) dot.className = isOnline ? 'status-dot on' : 'status-dot warn';
+    if (txt) txt.textContent = label || (isOnline ? 'Conectado' : 'Reconectando...');
+  }
+
+  function stopFallbackPoll() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  async function syncStateViaHttp() {
+    try {
+      appState = await api('/api/state');
+      renderState();
+      setConnStatus(true, 'Conectado');
+      return true;
+    } catch (_) {
+      setConnStatus(false, 'Reconectando...');
+      return false;
+    }
+  }
+
+  function startFallbackPoll() {
+    if (pollTimer || sseConnected) return;
+    pollTimer = setInterval(function () {
+      if (sseConnected) {
+        stopFallbackPoll();
+        return;
+      }
+      if (document.hidden) return;
+      syncStateViaHttp();
+    }, 4000);
+  }
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -159,6 +199,7 @@
       } else {
         showToast('Na fila! Posição #' + res.position, 'success');
       }
+      if (!sseConnected) syncStateViaHttp();
     } catch (err) {
       showToast('Erro: ' + err.message, 'error');
     }
@@ -243,6 +284,7 @@
       try {
         await api('/api/player/finish', { method: 'POST' });
         showToast('Mostrando nota na TV!', 'success');
+        if (!sseConnected) syncStateViaHttp();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -253,6 +295,7 @@
       try {
         await api('/api/player/next', { method: 'POST' });
         showToast('Pulou para a próxima!', 'success');
+        if (!sseConnected) syncStateViaHttp();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -279,8 +322,10 @@
       var btnDel = e.target.closest('[data-qdel]');
       if (btnUp) {
         await api('/api/queue/' + btnUp.getAttribute('data-qup') + '/up', { method: 'POST' });
+        if (!sseConnected) syncStateViaHttp();
       } else if (btnDel) {
         await api('/api/queue/' + btnDel.getAttribute('data-qdel'), { method: 'DELETE' });
+        if (!sseConnected) syncStateViaHttp();
       }
     });
 
@@ -298,6 +343,7 @@
         });
         showToast('Código ' + res.classic.code + ' salvo!', 'success');
         $('mob-add-classic-form').reset();
+        if (!sseConnected) syncStateViaHttp();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -307,20 +353,28 @@
   function connectEvents() {
     var es = new EventSource('/api/events');
     es.onopen = function () {
-      $('mob-conn-dot').className = 'status-dot on';
-      $('mob-conn-text').textContent = 'Conectado';
+      sseConnected = true;
+      stopFallbackPoll();
+      setConnStatus(true, 'Conectado');
     };
     es.onerror = function () {
-      $('mob-conn-dot').className = 'status-dot warn';
-      $('mob-conn-text').textContent = 'Reconectando...';
+      sseConnected = false;
+      startFallbackPoll();
+      syncStateViaHttp();
     };
     es.addEventListener('state', function (ev) {
+      sseConnected = true;
+      stopFallbackPoll();
+      setConnStatus(true, 'Conectado');
       try {
         appState = JSON.parse(ev.data);
         renderState();
       } catch (_) {}
     });
     es.addEventListener('action', function (ev) {
+      sseConnected = true;
+      stopFallbackPoll();
+      setConnStatus(true, 'Conectado');
       try {
         var data = JSON.parse(ev.data);
         if (data.type === 'score_revealed' && data.entry) {
@@ -340,10 +394,10 @@
       }
     } catch (_) {}
     bindEvents();
-    try {
-      appState = await api('/api/state');
-      renderState();
-    } catch (_) {}
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) syncStateViaHttp();
+    });
+    await syncStateViaHttp();
     connectEvents();
   }
 

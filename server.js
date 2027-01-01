@@ -453,7 +453,7 @@ setInterval(() => {
       sseClients.delete(res);
     }
   }
-}, 25000).unref();
+}, 15000).unref();
 
 // YouTube search & URL helpers
 const searchCache = new Map();
@@ -714,12 +714,19 @@ const server = http.createServer(async (req, res) => {
 
     // SSE Events
     if (method === 'GET' && pathname === '/api/events') {
+      try {
+        if (req.socket) {
+          req.socket.setTimeout(0);
+          req.socket.setNoDelay(true);
+        }
+      } catch (_) {}
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        'Connection': 'keep-alive',
+        'Cache-Control': 'no-cache, no-store, no-transform',
         'X-Accel-Buffering': 'no'
       });
+      if (typeof res.flushHeaders === 'function') res.flushHeaders();
+      res.write('retry: 3000\n:' + ' '.repeat(2048) + '\n\n');
       res.write(`event: state\ndata: ${JSON.stringify({
         current: state.current,
         queue: state.queue,
