@@ -15,6 +15,23 @@ Karaokê da família **Camargo & Maki** para PC — **zero dependências externa
 
 ---
 
+## Modo 4G / Internet (sem precisar do mesmo Wi-Fi)
+
+Quer que a galera peça música pelo **próprio 4G/5G**, sem entrar no seu Wi-Fi e sem liberar porta no Firewall?
+
+1. **Instale o `cloudflared` (só 1 vez no PC):**
+   ```cmd
+   winget install --id Cloudflare.cloudflared
+   ```
+   *(Sem `winget`? Baixe `cloudflared-windows-amd64.exe` em [github.com/cloudflare/cloudflared/releases/latest](https://github.com/cloudflare/cloudflared/releases/latest) e coloque na pasta do app.)*
+2. **Dê dois cliques em `INICIAR-4G.bat`** *(Linux/macOS: `./iniciar-4g.sh` ou `node server.js --tunnel`)*.
+3. Em poucos segundos, o app abre um link temporário `https://....trycloudflare.com` e **troca o QR Code da TV automaticamente** para o modo **4G / Internet ATIVO**.
+4. Também dá para ligar/desligar pelo botão **`Ativar QR Code 4G`** direto na tela da TV e usar **`Copiar Link`** para mandar no grupo do WhatsApp!
+
+> Se o `cloudflared` não estiver instalado (ou cair a internet), o app continua funcionando normalmente pelo Wi-Fi local. Fechou a janela do terminal, o link temporário morre na hora.
+
+---
+
 ## Como ligar com a JBL PartyBox Encore Essential 2 + Receptor A'GOLD
 
 Esse é o setup com **zero atraso (latência)** na voz:

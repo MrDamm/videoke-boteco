@@ -5,8 +5,11 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 
 const PORT = Number(process.env.PORT) || 3456;
+const AUTO_START_TUNNEL = process.argv.includes('--tunnel') || process.env.ENABLE_TUNNEL === '1';
+const STATIC_PUBLIC_URL = (process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
@@ -185,6 +188,50 @@ function saveState() {
   }
 }
 
+const tunnelState = {
+  status: STATIC_PUBLIC_URL ? 'online' : 'off',
+  publicUrl: STATIC_PUBLIC_URL || null,
+  error: null
+};
+let tunnelProc = null;
+let tunnelTimeout = null;
+let tunnelStopRequested = false;
+
+function resolveCloudflaredBin() {
+  if (process.env.CLOUDFLARED_BIN) return process.env.CLOUDFLARED_BIN;
+  const candidates = [];
+  if (process.platform === 'win32') {
+    candidates.push(
+      path.join(__dirname, 'cloudflared.exe'),
+      path.join(__dirname, 'cloudflared-windows-amd64.exe')
+    );
+    if (process.env.LOCALAPPDATA) {
+      candidates.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links', 'cloudflared.exe'));
+    }
+    if (process.env.ProgramFiles) {
+      candidates.push(path.join(process.env.ProgramFiles, 'cloudflared', 'cloudflared.exe'));
+    }
+    if (process.env['ProgramFiles(x86)']) {
+      candidates.push(path.join(process.env['ProgramFiles(x86)'], 'cloudflared', 'cloudflared.exe'));
+    }
+  } else {
+    candidates.push(path.join(__dirname, 'cloudflared'));
+  }
+  for (const bin of candidates) {
+    try {
+      if (fs.existsSync(bin)) return bin;
+    } catch (_) {}
+  }
+  return 'cloudflared';
+}
+
+function isLocalHostRequest(req) {
+  const h = req.headers || {};
+  if (h['cf-connecting-ip'] || h['cf-ray'] || h['x-forwarded-for']) return false;
+  const addr = (req.socket && req.socket.remoteAddress) || '';
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
 function getLanInfo() {
   const ifaces = os.networkInterfaces();
   const candidates = [];
@@ -205,13 +252,23 @@ function getLanInfo() {
   }
   candidates.sort((a, b) => b.priority - a.priority);
   const lanIp = candidates.length ? candidates[0].ip : 'localhost';
+  const lanMobileUrl = `http://${lanIp}:${PORT}/controle`;
+  const activePublicUrl = tunnelState.publicUrl || STATIC_PUBLIC_URL || null;
   const hostUrls = candidates.map((c) => `http://${c.ip}:${PORT}/controle`);
   return {
     port: PORT,
     lanIp,
     tvUrl: `http://localhost:${PORT}`,
-    mobileUrl: `http://${lanIp}:${PORT}/controle`,
-    hostUrls: hostUrls.length ? hostUrls : [`http://localhost:${PORT}/controle`]
+    lanMobileUrl,
+    publicUrl: activePublicUrl,
+    isPublic: Boolean(activePublicUrl),
+    mobileUrl: activePublicUrl ? `${activePublicUrl}/controle` : lanMobileUrl,
+    hostUrls: hostUrls.length ? hostUrls : [`http://localhost:${PORT}/controle`],
+    tunnel: {
+      status: tunnelState.status,
+      publicUrl: activePublicUrl,
+      error: tunnelState.error || null
+    }
   };
 }
 
@@ -229,6 +286,10 @@ function broadcast(eventName, payload) {
   }
 }
 
+function broadcastInfo() {
+  broadcast('info', getLanInfo());
+}
+
 function broadcastState() {
   broadcast('state', {
     current: state.current,
@@ -238,6 +299,151 @@ function broadcastState() {
     scoreMode: state.scoreMode
   });
 }
+
+function clearTunnelTimer() {
+  if (tunnelTimeout) {
+    clearTimeout(tunnelTimeout);
+    tunnelTimeout = null;
+  }
+}
+
+function startTunnel() {
+  if (STATIC_PUBLIC_URL) {
+    tunnelState.status = 'online';
+    tunnelState.publicUrl = STATIC_PUBLIC_URL;
+    tunnelState.error = null;
+    broadcastInfo();
+    return;
+  }
+  if (tunnelProc && (tunnelState.status === 'starting' || tunnelState.status === 'online')) {
+    return;
+  }
+
+  tunnelStopRequested = false;
+  clearTunnelTimer();
+  tunnelState.status = 'starting';
+  tunnelState.publicUrl = null;
+  tunnelState.error = null;
+  broadcastInfo();
+
+  const bin = resolveCloudflaredBin();
+  let proc;
+  try {
+    proc = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true
+    });
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      tunnelState.status = 'missing';
+      tunnelState.error = 'cloudflared não encontrado. Instale com: winget install --id Cloudflare.cloudflared';
+      console.log('[4G] cloudflared não encontrado. Instale uma vez com: winget install --id Cloudflare.cloudflared');
+    } else {
+      tunnelState.status = 'error';
+      tunnelState.error = (err && err.message) || 'Falha ao iniciar o túnel 4G.';
+      console.warn('[4G] Erro ao iniciar túnel:', tunnelState.error);
+    }
+    broadcastInfo();
+    return;
+  }
+
+  tunnelProc = proc;
+  let outputTail = '';
+
+  function onChunk(chunk) {
+    outputTail = (outputTail + chunk.toString('utf8')).slice(-4096);
+    const match = outputTail.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/i);
+    if (match && tunnelState.publicUrl !== match[0]) {
+      clearTunnelTimer();
+      tunnelState.status = 'online';
+      tunnelState.publicUrl = match[0];
+      tunnelState.error = null;
+      console.log('');
+      console.log('[4G] Túnel Cloudflare ONLINE!');
+      console.log(`[4G] Link público 4G/5G: ${match[0]}/controle`);
+      console.log('[4G] O QR Code da TV foi atualizado automaticamente.');
+      console.log('');
+      broadcastInfo();
+    }
+  }
+
+  if (proc.stdout) proc.stdout.on('data', onChunk);
+  if (proc.stderr) proc.stderr.on('data', onChunk);
+
+  tunnelTimeout = setTimeout(() => {
+    if (tunnelProc === proc && tunnelState.status === 'starting') {
+      console.warn('[4G] Tempo esgotado aguardando link da Cloudflare (verifique a internet).');
+      tunnelState.status = 'error';
+      tunnelState.publicUrl = null;
+      tunnelState.error = 'Tempo esgotado ao abrir link 4G (verifique a internet).';
+      tunnelStopRequested = true;
+      try { proc.kill(); } catch (_) {}
+      tunnelProc = null;
+      broadcastInfo();
+    }
+  }, 25000);
+
+  proc.on('error', (err) => {
+    clearTunnelTimer();
+    if (tunnelProc === proc) tunnelProc = null;
+    if (tunnelStopRequested) return;
+    if (err && err.code === 'ENOENT') {
+      tunnelState.status = 'missing';
+      tunnelState.publicUrl = null;
+      tunnelState.error = 'cloudflared não encontrado. Instale com: winget install --id Cloudflare.cloudflared';
+      console.log('[4G] cloudflared não encontrado. Instale uma vez com: winget install --id Cloudflare.cloudflared');
+    } else {
+      tunnelState.status = 'error';
+      tunnelState.publicUrl = null;
+      tunnelState.error = (err && err.message) || 'Falha ao iniciar o túnel 4G.';
+      console.warn('[4G] Erro ao iniciar túnel:', tunnelState.error);
+    }
+    broadcastInfo();
+  });
+
+  proc.on('close', (code) => {
+    clearTunnelTimer();
+    if (tunnelProc === proc) tunnelProc = null;
+    if (tunnelStopRequested) {
+      tunnelStopRequested = false;
+      return;
+    }
+    if (tunnelState.status === 'starting' || tunnelState.status === 'online') {
+      tunnelState.publicUrl = null;
+      tunnelState.status = 'error';
+      tunnelState.error = `Túnel encerrado inesperadamente (código ${code ?? 'desconhecido'}).`;
+      console.warn('[4G]', tunnelState.error);
+      broadcastInfo();
+    }
+  });
+}
+
+function stopTunnel() {
+  clearTunnelTimer();
+  const proc = tunnelProc;
+  tunnelProc = null;
+  if (proc) {
+    tunnelStopRequested = true;
+    try { proc.kill(); } catch (_) {}
+  }
+  tunnelState.status = STATIC_PUBLIC_URL ? 'online' : 'off';
+  tunnelState.publicUrl = STATIC_PUBLIC_URL || null;
+  tunnelState.error = null;
+  broadcastInfo();
+}
+
+function cleanupTunnelProc() {
+  clearTunnelTimer();
+  if (tunnelProc) {
+    tunnelStopRequested = true;
+    try { tunnelProc.kill(); } catch (_) {}
+    tunnelProc = null;
+  }
+}
+
+process.on('exit', cleanupTunnelProc);
+process.on('SIGINT', () => { cleanupTunnelProc(); process.exit(0); });
+process.on('SIGTERM', () => { cleanupTunnelProc(); process.exit(0); });
 
 setInterval(() => {
   for (const res of sseClients) {
@@ -521,6 +727,7 @@ const server = http.createServer(async (req, res) => {
         classics: state.classics,
         scoreMode: state.scoreMode
       })}\n\n`);
+      res.write(`event: info\ndata: ${JSON.stringify(getLanInfo())}\n\n`);
       sseClients.add(res);
       req.on('close', () => sseClients.delete(res));
       return;
@@ -529,6 +736,20 @@ const server = http.createServer(async (req, res) => {
     // Info & State
     if (method === 'GET' && pathname === '/api/info') {
       return sendJson(res, 200, getLanInfo());
+    }
+    if (method === 'POST' && pathname === '/api/tunnel/start') {
+      if (!isLocalHostRequest(req)) {
+        return sendJson(res, 403, { error: 'Apenas o PC da TV pode ativar o modo 4G.' });
+      }
+      startTunnel();
+      return sendJson(res, 200, { info: getLanInfo() });
+    }
+    if (method === 'POST' && pathname === '/api/tunnel/stop') {
+      if (!isLocalHostRequest(req)) {
+        return sendJson(res, 403, { error: 'Apenas o PC da TV pode desativar o modo 4G.' });
+      }
+      stopTunnel();
+      return sendJson(res, 200, { info: getLanInfo() });
     }
     if (method === 'GET' && pathname === '/api/state') {
       return sendJson(res, 200, {
@@ -737,4 +958,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('║  Pressione Ctrl+C para encerrar.                         ║');
   console.log('╚══════════════════════════════════════════════════════════╝');
   console.log('');
+  if (AUTO_START_TUNNEL) {
+    console.log('[4G] Abrindo túnel Cloudflare para acesso via 4G/Internet...');
+    startTunnel();
+  }
 });

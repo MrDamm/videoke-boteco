@@ -88,6 +88,112 @@
     renderQrInto('modal-qr-box', url, 6);
   }
 
+  function applyServerInfo(info, notifyOn4gReady) {
+    if (!info || !info.mobileUrl) return;
+    var prevStatus = serverInfo && serverInfo.tunnel ? serverInfo.tunnel.status : 'off';
+    serverInfo = info;
+    updateQrDisplays(info.mobileUrl);
+
+    var tunnel = info.tunnel || { status: info.isPublic ? 'online' : 'off', publicUrl: info.publicUrl || null, error: null };
+    var isOnline = Boolean(info.isPublic);
+    var isStarting = tunnel.status === 'starting';
+
+    ['idle', 'modal'].forEach(function (prefix) {
+      var badge = $(prefix + '-qr-badge');
+      var sub = $(prefix + '-qr-sub');
+      var msg = $(prefix + '-qr-msg');
+      if (badge) badge.classList.toggle('hidden', !isOnline);
+      if (sub) {
+        sub.textContent = isOnline
+          ? 'Aponte a câmera no 4G/5G ou qualquer Wi-Fi!'
+          : (prefix === 'idle'
+            ? 'Aponte a câmera no mesmo Wi-Fi da casa.'
+            : 'Conecte o celular no mesmo Wi-Fi e aponte a câmera.');
+      }
+      if (msg) {
+        if (tunnel.error && !isOnline && !isStarting) {
+          msg.textContent = tunnel.error;
+          msg.classList.remove('hidden');
+        } else {
+          msg.textContent = '';
+          msg.classList.add('hidden');
+        }
+      }
+    });
+
+    var railSub = $('rail-qr-sub');
+    if (railSub) {
+      railSub.textContent = isOnline ? 'Escaneie no 4G / Wi-Fi' : 'Escaneie no Wi-Fi';
+      railSub.classList.toggle('online-4g', isOnline);
+    }
+
+    ['btn-tunnel-toggle', 'btn-modal-tunnel-toggle'].forEach(function (btnId) {
+      var btn = $(btnId);
+      if (!btn) return;
+      btn.disabled = isStarting;
+      if (isStarting) {
+        btn.textContent = 'Abrindo link 4G...';
+        btn.className = 'btn btn-ghost btn-sm';
+      } else if (isOnline) {
+        btn.textContent = 'Desativar 4G (voltar Wi-Fi)';
+        btn.className = 'btn btn-ghost btn-sm';
+      } else {
+        btn.textContent = 'Ativar QR Code 4G';
+        btn.className = 'btn btn-emerald btn-sm';
+      }
+    });
+
+    if (notifyOn4gReady && prevStatus !== 'online' && isOnline) {
+      showToast('Link 4G pronto! QR Code da TV atualizado.', 'success');
+    }
+  }
+
+  async function toggleTunnel() {
+    var tunnel = (serverInfo && serverInfo.tunnel) || {};
+    var isOnline = Boolean(serverInfo && serverInfo.isPublic);
+    var endpoint = isOnline ? '/api/tunnel/stop' : '/api/tunnel/start';
+    ['btn-tunnel-toggle', 'btn-modal-tunnel-toggle'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = true;
+    });
+    try {
+      var res = await api(endpoint, { method: 'POST' });
+      if (res && res.info) {
+        applyServerInfo(res.info, false);
+        if (endpoint === '/api/tunnel/stop') {
+          showToast('Modo 4G desativado — QR Code voltou pro Wi-Fi local.');
+        } else if (res.info.tunnel && res.info.tunnel.status === 'starting') {
+          showToast('Abrindo link 4G da Cloudflare...');
+        }
+      }
+    } catch (err) {
+      showToast(err.message || 'Não foi possível alterar o modo 4G.', 'error');
+      applyServerInfo(serverInfo, false);
+    }
+  }
+
+  async function copyMobileUrl() {
+    var url = (serverInfo && serverInfo.mobileUrl) || (window.location.origin + '/controle');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast('Link copiado! Só colar no WhatsApp.', 'success');
+    } catch (_) {
+      showToast('Copie o link manualmente: ' + url);
+    }
+  }
+
   // YouTube IFrame API
   function ensureYouTubeApi() {
     if (window.YT && window.YT.Player) {
@@ -1095,6 +1201,11 @@
         renderState();
       } catch (_) {}
     });
+    es.addEventListener('info', function (ev) {
+      try {
+        applyServerInfo(JSON.parse(ev.data), true);
+      } catch (_) {}
+    });
     es.addEventListener('action', function (ev) {
       try {
         var data = JSON.parse(ev.data);
@@ -1225,10 +1336,19 @@
       }
     }
 
+    ['btn-tunnel-toggle', 'btn-modal-tunnel-toggle'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener('click', toggleTunnel);
+    });
+    ['btn-copy-qr-url', 'btn-modal-copy-url'].forEach(function (id) {
+      var b = $(id);
+      if (b) b.addEventListener('click', copyMobileUrl);
+    });
+
     bindEvents();
     try {
-      serverInfo = await api('/api/info');
-      updateQrDisplays(serverInfo.mobileUrl);
+      var info = await api('/api/info');
+      applyServerInfo(info, false);
     } catch (_) {
       updateQrDisplays(window.location.origin + '/controle');
     }

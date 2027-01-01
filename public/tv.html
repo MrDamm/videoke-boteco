@@ -123,10 +123,16 @@
               </div>
 
               <div class="qr-panel">
+                <div class="qr-status-pill hidden" id="idle-qr-badge">4G / Internet ATIVO</div>
                 <h3>Pedir pelo Celular</h3>
-                <p>Aponte a câmera no mesmo Wi-Fi da casa.</p>
+                <p id="idle-qr-sub">Aponte a câmera no mesmo Wi-Fi da casa.</p>
                 <div class="qr-box" id="idle-qr-box" title="Clique para ampliar QR Code"></div>
                 <div class="qr-url" id="idle-qr-url">Carregando endereço...</div>
+                <div class="qr-actions">
+                  <button id="btn-tunnel-toggle" class="btn btn-emerald btn-sm" type="button">Ativar QR Code 4G</button>
+                  <button id="btn-copy-qr-url" class="btn btn-ghost btn-sm" type="button">Copiar Link</button>
+                </div>
+                <div class="qr-tunnel-msg hidden" id="idle-qr-msg"></div>
               </div>
             </div>
           </div>
@@ -222,7 +228,7 @@
           <div class="qr-box compact" id="rail-qr-box" title="Clique para ampliar"></div>
           <div class="rail-qr-text">
             <strong>Peça pelo celular</strong>
-            <span>Escaneie no Wi-Fi</span>
+            <span id="rail-qr-sub">Escaneie no Wi-Fi</span>
             <code id="rail-qr-url">...</code>
           </div>
         </div>
@@ -307,9 +313,15 @@
         <h3 id="qr-modal-title">Pedir Música pelo Celular</h3>
         <button id="btn-close-qr-modal" class="btn btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
       </div>
+      <div class="qr-status-pill hidden" id="modal-qr-badge" style="margin:0 auto;">4G / Internet ATIVO</div>
       <div class="qr-fullscreen-box" id="modal-qr-box"></div>
-      <p style="margin:0;color:var(--text-muted);font-size:13px;">Conecte o celular no mesmo Wi-Fi e aponte a câmera.</p>
+      <p id="modal-qr-sub" style="margin:0;color:var(--text-muted);font-size:13px;">Conecte o celular no mesmo Wi-Fi e aponte a câmera.</p>
       <div class="qr-url" id="modal-qr-url">...</div>
+      <div class="qr-actions">
+        <button id="btn-modal-tunnel-toggle" class="btn btn-emerald btn-sm" type="button">Ativar QR Code 4G</button>
+        <button id="btn-modal-copy-url" class="btn btn-ghost btn-sm" type="button">Copiar Link</button>
+      </div>
+      <div class="qr-tunnel-msg hidden" id="modal-qr-msg"></div>
     </div>
   </div>
 

@@ -1811,3 +1811,58 @@ body.mode-zoeira .stage-hud .hud-meter {
 .stage-timer.ending .stage-timer-fill {
   background: var(--gold);
 }
+
+/* ============================================================
+   4G / CLOUDFLARE TUNNEL QR CONTROLS
+   ============================================================ */
+.qr-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--emerald-soft);
+  border: 1px solid var(--emerald);
+  color: var(--emerald);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.qr-status-pill.hidden {
+  display: none;
+}
+
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.qr-tunnel-msg {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-stage);
+  border: 1px solid var(--border-strong);
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  word-break: break-word;
+}
+
+.qr-tunnel-msg.hidden {
+  display: none;
+}
+
+.rail-qr-text span.online-4g {
+  color: var(--emerald);
+  font-weight: 700;
+}
+
